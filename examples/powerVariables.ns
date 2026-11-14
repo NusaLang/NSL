@@ -1,0 +1,9 @@
+base = 2
+exponent = 10
+print(base ** exponent)
+base = -2
+exponent = 3
+print(base ** exponent)
+base = 3
+exponent = 0
+print(base ** exponent)

@@ -2,6 +2,10 @@
 # The text below is Nusantara source that is compiled into every program that needs it.
 
 TEXT = """func nsRtPowInt(a, e):
+    ka = nsKind(a)
+    ke = nsKind(e)
+    if (ka != 0 and ka != 6) or ke != 0 or e < 0:
+        lempar {"pesan": "unsupported operand type for power"}
     if e > 100000 and a != 0 and a != 1 and a != -1:
         lempar {"pesan": "exponent too large"}
     pa = nsRtParts(a)
