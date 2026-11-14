@@ -57,4 +57,27 @@ func nsRtUnpackStar(value, before, after):
         push(out, values[i])
         i += 1
     return out
+
+func nsRtCollectionCopy(value):
+    if nsObjectTag(value) == 3:
+        return value[:]
+    if nsObjectTag(value) == 4:
+        out = {}
+        for key in value:
+            out[key] = value[key]
+        return out
+    return value.copy()
+
+func nsRtCount(value, item):
+    if nsObjectTag(value) == 3:
+        n = 0
+        for entry in value:
+            if entry == item:
+                n += 1
+        return n
+    if nsObjectTag(value) == 2:
+        if item == "":
+            return len(value) + 1
+        return len(value.split(item)) - 1
+    return value.count(item)
 """

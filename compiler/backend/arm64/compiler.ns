@@ -2164,13 +2164,15 @@ class Arm64Compiler:
         elif name == "floatParts":
             self.genExpr(args[0])
             self.emit("bl rtFloatParts")
-        elif name == "nsKind" or name == "nsBigLen" or name == "nsBigSign":
+        elif name == "nsKind" or name == "nsBigLen" or name == "nsBigSign" or name == "nsObjectTag":
             self.genExpr(args[0])
             helper = "rtKind"
             if name == "nsBigLen":
                 helper = "rtBigLen"
             elif name == "nsBigSign":
                 helper = "rtBigSign"
+            elif name == "nsObjectTag":
+                helper = "rtObjectTag"
             self.emit("bl " + helper)
         elif name == "nsBigGet" or name == "nsBigBox":
             self.genExpr(args[0])

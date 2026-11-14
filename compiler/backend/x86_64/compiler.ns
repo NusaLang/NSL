@@ -2355,7 +2355,7 @@ class X86_64Compiler:
             self.genExpr(args[0])
             self.emit("mov rdi, rax")
             self.emit("call rtFloatParts")
-        elif name == "nsKind" or name == "nsBigLen" or name == "nsBigSign":
+        elif name == "nsKind" or name == "nsBigLen" or name == "nsBigSign" or name == "nsObjectTag":
             self.genExpr(args[0])
             self.emit("mov rdi, rax")
             helper = "rtKind"
@@ -2363,6 +2363,8 @@ class X86_64Compiler:
                 helper = "rtBigLen"
             elif name == "nsBigSign":
                 helper = "rtBigSign"
+            elif name == "nsObjectTag":
+                helper = "rtObjectTag"
             self.emit("call " + helper)
         elif name == "nsBigGet" or name == "nsBigBox":
             self.genExpr(args[0])

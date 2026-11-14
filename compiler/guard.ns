@@ -392,6 +392,10 @@ class Prep:
             callee = e.callee
             if callee.type == "MEMBER":
                 mname = callee.name
+                if mname == "copy" and len(e.args) == 0:
+                    return CallExpr(IdentExpr("nsRtCollectionCopy"), [self.lowerExpr(callee.target, False)])
+                if mname == "count" and len(e.args) == 1:
+                    return CallExpr(IdentExpr("nsRtCount"), [self.lowerExpr(callee.target, False), self.lowerExpr(e.args[0], False)])
                 if mname in BADMETHODS:
                     unsupported("metode '" + mname + "'")
                 if mname == "pop" and len(e.args) > 0:

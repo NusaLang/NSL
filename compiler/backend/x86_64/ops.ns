@@ -1,4 +1,15 @@
-OPS_RUNTIME = """rtRangeCheck:
+OPS_RUNTIME = """rtObjectTag:
+    test dil, 1
+    jnz rtOtZero
+    cmp rdi, 4
+    jbe rtOtZero
+    mov rax, [rdi]
+    lea rax, [rax*2+1]
+    ret
+rtOtZero:
+    mov rax, 1
+    ret
+rtRangeCheck:
     cmp rdi, 4
     jbe rtRcNo
     test dil, 1
