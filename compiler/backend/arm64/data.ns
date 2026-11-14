@@ -39,6 +39,46 @@ strDunderRAdd: .quad 2
  .quad 8
  .ascii "__radd__"
 .align 8
+strDunderSub: .quad 2
+ .quad 7
+ .ascii "__sub__"
+.align 8
+strDunderRSub: .quad 2
+ .quad 8
+ .ascii "__rsub__"
+.align 8
+strDunderMul: .quad 2
+ .quad 7
+ .ascii "__mul__"
+.align 8
+strDunderRMul: .quad 2
+ .quad 8
+ .ascii "__rmul__"
+.align 8
+strDunderTrueDiv: .quad 2
+ .quad 11
+ .ascii "__truediv__"
+.align 8
+strDunderRTrueDiv: .quad 2
+ .quad 12
+ .ascii "__rtruediv__"
+.align 8
+strDunderMod: .quad 2
+ .quad 7
+ .ascii "__mod__"
+.align 8
+strDunderRMod: .quad 2
+ .quad 8
+ .ascii "__rmod__"
+.align 8
+strDunderFloorDiv: .quad 2
+ .quad 12
+ .ascii "__floordiv__"
+.align 8
+strDunderRFloorDiv: .quad 2
+ .quad 13
+ .ascii "__rfloordiv__"
+.align 8
 strDunderGetItem: .quad 2
  .quad 11
  .ascii "__getitem__"

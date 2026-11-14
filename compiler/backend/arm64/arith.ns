@@ -589,7 +589,8 @@ rtNumSlow:
     ldp lr, xzr, [sp], 16
     ret
 rtArith:
-    cbnz x2, rtArithNumericCheck
+    cmp x2, 5
+    b.hi rtArithNumericCheck
     tbnz x0, 0, rtArithAddCheckRight
     cmp x0, 4
     b.ls rtArithAddCheckRight
@@ -649,7 +650,7 @@ rtArithAddInstance:
     stp x20, x21, [sp, -16]!
     mov x19, x0
     mov x20, x1
-    mov x21, 0
+    mov x21, x2
     b rtArithAddMethod
 rtArithToSlow:
     mov x0, x19
@@ -712,7 +713,32 @@ rtArithAddMethod:
     cmp x2, 5
     b.ne rtAamRight
     mov x0, x19
+    cbz x21, rtAamLeftAdd
+    cmp x21, 1
+    b.eq rtAamLeftSub
+    cmp x21, 2
+    b.eq rtAamLeftMul
+    cmp x21, 3
+    b.eq rtAamLeftDiv
+    cmp x21, 4
+    b.eq rtAamLeftMod
+    ldr x1, =strDunderFloorDiv
+    b rtAamFindLeft
+rtAamLeftAdd:
     ldr x1, =strDunderAdd
+    b rtAamFindLeft
+rtAamLeftSub:
+    ldr x1, =strDunderSub
+    b rtAamFindLeft
+rtAamLeftMul:
+    ldr x1, =strDunderMul
+    b rtAamFindLeft
+rtAamLeftDiv:
+    ldr x1, =strDunderTrueDiv
+    b rtAamFindLeft
+rtAamLeftMod:
+    ldr x1, =strDunderMod
+rtAamFindLeft:
     bl rtFindMethodMaybe
     cbnz x0, rtAamLeftCall
 rtAamRight:
@@ -723,7 +749,32 @@ rtAamRight:
     cmp x2, 5
     b.ne rtAamFallback
     mov x0, x20
+    cbz x21, rtAamRightAdd
+    cmp x21, 1
+    b.eq rtAamRightSub
+    cmp x21, 2
+    b.eq rtAamRightMul
+    cmp x21, 3
+    b.eq rtAamRightDiv
+    cmp x21, 4
+    b.eq rtAamRightMod
+    ldr x1, =strDunderRFloorDiv
+    b rtAamFindRight
+rtAamRightAdd:
     ldr x1, =strDunderRAdd
+    b rtAamFindRight
+rtAamRightSub:
+    ldr x1, =strDunderRSub
+    b rtAamFindRight
+rtAamRightMul:
+    ldr x1, =strDunderRMul
+    b rtAamFindRight
+rtAamRightDiv:
+    ldr x1, =strDunderRTrueDiv
+    b rtAamFindRight
+rtAamRightMod:
+    ldr x1, =strDunderRMod
+rtAamFindRight:
     bl rtFindMethodMaybe
     cbz x0, rtAamFallback
     mov x16, x0
@@ -743,7 +794,8 @@ rtAamCall:
 rtAamFallback:
     mov x0, x19
     mov x1, x20
-    b rtArithConcat
+    cbz x21, rtArithConcat
+    b rtArithBad
 rtArithConcat:
     ldp x20, x21, [sp], 16
     ldp lr, x19, [sp], 16

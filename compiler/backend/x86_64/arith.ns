@@ -600,8 +600,8 @@ rtArith:
     mov r10, rdx
     mov r8, rdi
     mov r9, rsi
-    test r10, r10
-    jnz rtArithNumericCheck
+    cmp r10, 5
+    ja rtArithNumericCheck
     test r8b, 1
     jnz rtArithAddCheckRight
     cmp r8, 4
@@ -700,8 +700,11 @@ rtArithOther:
 rtArithAddMethod:
     push r12
     push r13
+    push r14
+    sub rsp, 8
     mov r12, r8
     mov r13, r9
+    mov r14, r10
     test r12b, 1
     jnz rtAamRight
     cmp r12, 4
@@ -709,7 +712,33 @@ rtArithAddMethod:
     cmp qword ptr [r12], 5
     jne rtAamRight
     mov rdi, r12
+    cmp r14, 0
+    je rtAamLeftAdd
+    cmp r14, 1
+    je rtAamLeftSub
+    cmp r14, 2
+    je rtAamLeftMul
+    cmp r14, 3
+    je rtAamLeftDiv
+    cmp r14, 4
+    je rtAamLeftMod
+    lea rsi, [strDunderFloorDiv]
+    jmp rtAamFindLeft
+rtAamLeftAdd:
     lea rsi, [strDunderAdd]
+    jmp rtAamFindLeft
+rtAamLeftSub:
+    lea rsi, [strDunderSub]
+    jmp rtAamFindLeft
+rtAamLeftMul:
+    lea rsi, [strDunderMul]
+    jmp rtAamFindLeft
+rtAamLeftDiv:
+    lea rsi, [strDunderTrueDiv]
+    jmp rtAamFindLeft
+rtAamLeftMod:
+    lea rsi, [strDunderMod]
+rtAamFindLeft:
     call rtFindMethodMaybe
     test rax, rax
     jnz rtAamLeftCall
@@ -721,7 +750,33 @@ rtAamRight:
     cmp qword ptr [r13], 5
     jne rtAamFallback
     mov rdi, r13
+    cmp r14, 0
+    je rtAamRightAdd
+    cmp r14, 1
+    je rtAamRightSub
+    cmp r14, 2
+    je rtAamRightMul
+    cmp r14, 3
+    je rtAamRightDiv
+    cmp r14, 4
+    je rtAamRightMod
+    lea rsi, [strDunderRFloorDiv]
+    jmp rtAamFindRight
+rtAamRightAdd:
     lea rsi, [strDunderRAdd]
+    jmp rtAamFindRight
+rtAamRightSub:
+    lea rsi, [strDunderRSub]
+    jmp rtAamFindRight
+rtAamRightMul:
+    lea rsi, [strDunderRMul]
+    jmp rtAamFindRight
+rtAamRightDiv:
+    lea rsi, [strDunderRTrueDiv]
+    jmp rtAamFindRight
+rtAamRightMod:
+    lea rsi, [strDunderRMod]
+rtAamFindRight:
     call rtFindMethodMaybe
     test rax, rax
     jz rtAamFallback
@@ -734,15 +789,22 @@ rtAamLeftCall:
 rtAamCall:
     call rax
     add rsp, 16
+    add rsp, 8
+    pop r14
     pop r13
     pop r12
     ret
 rtAamFallback:
     mov r8, r12
     mov r9, r13
+    mov r10, r14
+    add rsp, 8
+    pop r14
     pop r13
     pop r12
-    jmp rtArithConcat
+    test r10, r10
+    jz rtArithConcat
+    jmp rtArithBad
 rtArithConcat:
     mov rdi, r8
     mov rsi, r9

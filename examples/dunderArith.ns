@@ -1,0 +1,25 @@
+class Ops:
+    func __sub__(self, other):
+        return "sub"
+    func __rsub__(self, other):
+        return "rsub"
+    func __mul__(self, other):
+        return "mul"
+    func __rmul__(self, other):
+        return "rmul"
+    func __truediv__(self, other):
+        return "div"
+    func __rtruediv__(self, other):
+        return "rdiv"
+    func __mod__(self, other):
+        return "mod"
+    func __rmod__(self, other):
+        return "rmod"
+    func __floordiv__(self, other):
+        return "floor"
+    func __rfloordiv__(self, other):
+        return "rfloor"
+
+print(Ops() - 1, Ops() * 2, Ops() / 3, Ops() % 4, Ops() // 5)
+print(1 - Ops(), 2 * Ops(), 3 / Ops(), 4 % Ops(), 5 // Ops())
+print(100000000000000000000 - Ops())
