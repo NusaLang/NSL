@@ -1,0 +1,7 @@
+struct Point { x, y }
+p = Point(2, 3)
+print(p.x, p.y, type(p), p)
+p.x = 8
+print(p.x, p.y)
+struct Empty {}
+print(Empty())

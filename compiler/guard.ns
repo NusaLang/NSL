@@ -1119,7 +1119,12 @@ class Prep:
             stmts.append(ExprStmt(AssignExpr(IdentExpr(s.name), "=", IdentExpr(tmp))))
             return BlockStmt(stmts)
         if t == "STRUCT":
-            unsupported("bentuk")
+            assigns = []
+            for field in s.fields:
+                target = astModule.MemberExpr(IdentExpr("self"), field)
+                assigns.append(ExprStmt(AssignExpr(target, "=", IdentExpr(field))))
+            init = astModule.FuncStmt("__init__", ["self"] + s.fields, BlockStmt(assigns))
+            return self.lowerStmt(astModule.ClassStmt(s.name, None, [init]))
         if t == "WITH":
             unsupported("with")
         if t == "IF":
