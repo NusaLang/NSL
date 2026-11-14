@@ -23,3 +23,9 @@ class Ops:
 print(Ops() - 1, Ops() * 2, Ops() / 3, Ops() % 4, Ops() // 5)
 print(1 - Ops(), 2 * Ops(), 3 / Ops(), 4 % Ops(), 5 // Ops())
 print(100000000000000000000 - Ops())
+
+class Power:
+    func __pow__(self, exponent):
+        return "power"
+
+print(Power() ** 3)

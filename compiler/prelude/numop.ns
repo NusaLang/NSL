@@ -2,6 +2,8 @@
 # The text below is Nusantara source that is compiled into every program that needs it.
 
 TEXT = """func nsRtPowInt(a, e):
+    if nsObjectTag(a) == 5:
+        return a.__pow__(e)
     ka = nsKind(a)
     ke = nsKind(e)
     if (ka != 0 and ka != 6) or ke != 0 or e < 0:
