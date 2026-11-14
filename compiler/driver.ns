@@ -180,6 +180,7 @@ func build(inputFile, outputFile, keepAsm = False, targetArch = None, pack = Fal
         print("native: syntax errors in " + inputFile)
         builtinsSys.exit(1)
     compiler = DriverCompiler(targetArch)
+    compiler.backend.mainFilePath = inputFile
     try:
         asm = compiler.compile(tree, sourceDir)
     except e:

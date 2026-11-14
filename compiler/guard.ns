@@ -175,6 +175,7 @@ class Prep:
         self.selfFields = {}
         self.outerLocals = None
         self.moduleName = "__main__"
+        self.filePath = None
         self.tables = {}
 
     func fresh(self, base):
@@ -349,7 +350,9 @@ class Prep:
             if e.name == "__name__":
                 return StringExpr(self.moduleName)
             if e.name == "__file__":
-                unsupported("__file__")
+                if self.filePath == None:
+                    unsupported("__file__")
+                return StringExpr(self.filePath)
             return e
         if t == "STRING":
             for ch in e.value:

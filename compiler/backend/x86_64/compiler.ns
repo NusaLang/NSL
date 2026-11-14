@@ -516,6 +516,7 @@ class X86_64Compiler:
         self.moduleAssigned = {}
         self.externalFields = {}
         self.prep = guardModule.newPrep("x86_64")
+        self.mainFilePath = None
         self.mainDir = "."
         self.resolvedOf = {}
         self.nameOfFile = {}
@@ -623,6 +624,7 @@ class X86_64Compiler:
             if modParser.errorCount > 0:
                 fail("syntax errors in imported module '" + path + "'")
             self.prep.moduleName = path
+            self.prep.filePath = resolved
             self.prep.scan(modTree)
             modTree = self.prep.lowerTop(modTree)
             idx = len(self.importOrder)
@@ -722,6 +724,7 @@ class X86_64Compiler:
         self.prep.scan(tree)
         self.processImports(tree)
         self.prep.moduleName = "__main__"
+        self.prep.filePath = self.mainFilePath
         tree = self.prep.lowerTop(tree)
         self.externalFields = self.prep.fieldNames
         for s in tree:
