@@ -2041,9 +2041,9 @@ class Arm64Compiler:
         elif name == "time" or name == "waktu":
             self.emit("bl rtTime")
         elif name == "gcInfo" or name == "gc_info":
-            self.emit("bl rtMapNew")
+            fail("gcInfo is not supported in --native builds")
         elif name == "gcForce" or name == "gc_paksa":
-            self.emit("mov x0, 0")
+            fail("gcForce is not supported in --native builds")
         elif name == "len" or name == "panjang":
             self.genExpr(args[0])
             self.emit("bl rtLen")

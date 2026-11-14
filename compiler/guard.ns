@@ -368,6 +368,11 @@ class Prep:
         if t == "CALL":
             if e.callee.type == "IDENT" and (e.callee.name in CAMELBUILTINS) and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.classes):
                 e.callee = IdentExpr(CAMELBUILTINS[e.callee.name])
+            if e.callee.type == "IDENT" and (e.callee.name == "gcInfo" or e.callee.name == "gcForce" or e.callee.name == "gc_info" or e.callee.name == "gc_paksa") and not (e.callee.name in self.funcSigs):
+                unsupported("GC native belum didukung")
+            if e.callee.type == "IDENT" and e.callee.name == "chr" and not (e.callee.name in self.funcSigs):
+                if len(e.args) != 1 or e.args[0].type != "NUMBER" or e.args[0].isFloat or e.args[0].big != None or e.args[0].value < 0 or e.args[0].value > 127:
+                    unsupported("chr di luar ASCII")
             if e.callee.type == "IDENT" and (e.callee.name == "impor" or e.callee.name == "import") and not hasattr(e, "topImport"):
                 unsupported("impor di luar penugasan tingkat atas")
             if e.callee.type == "IDENT" and (e.callee.name == "range" or e.callee.name == "rentang") and len(e.args) == 3:

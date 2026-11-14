@@ -1,0 +1,4 @@
+print(chr(65))
+print(ord(chr(233)))
+x = 233
+print(chr(x))
