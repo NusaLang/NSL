@@ -338,7 +338,7 @@ class Interpreter:
         g.define("rentang", makeLazyRange)
         g.define("list", lambda arg = None: self.toList(arg))
         g.define("larik", lambda arg = None: self.toList(arg))
-        g.define("enumerate", nusaEnumerate)
+        g.define("enumerate", lambda items, start = 0: nusaEnumerate(self.toList(items), start))
         g.define("sum", nusaSum)
         g.define("abs", nusaAbs)
         g.define("min", nusaMin)

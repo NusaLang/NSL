@@ -46,6 +46,14 @@ func nsRtList(value):
         push(out, item)
     return out
 
+func nsRtEnumerate(items, start):
+    out = []
+    n = start
+    for item in items:
+        push(out, [n, item])
+        n += 1
+    return out
+
 func nsRtMapKeys(m):
     out = []
     for k in m:

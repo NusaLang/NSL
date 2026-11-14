@@ -402,6 +402,11 @@ class Prep:
                     unsupported("jumlah argumen list")
                 value = self.lowerExpr(e.args[0], False) if len(e.args) == 1 else astModule.NullExpr()
                 return CallExpr(IdentExpr("nsRtList"), [value])
+            if e.callee.type == "IDENT" and e.callee.name == "enumerate" and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.classes) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
+                if len(e.args) < 1 or len(e.args) > 2:
+                    unsupported("jumlah argumen enumerate")
+                start = self.lowerExpr(e.args[1], False) if len(e.args) == 2 else NumberExpr(0, False)
+                return CallExpr(IdentExpr("nsRtEnumerate"), [self.lowerExpr(e.args[0], False), start])
             if e.callee.type == "IDENT" and (e.callee.name == "range" or e.callee.name == "rentang") and not (e.callee.name in self.funcSigs):
                 if len(e.args) < 1 or len(e.args) > 3:
                     unsupported("jumlah argumen range")
