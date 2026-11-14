@@ -981,8 +981,6 @@ class Prep:
         if t == "FOR_IN":
             it = s.iterable
             if it.type == "CALL" and it.callee.type == "IDENT" and (it.callee.name == "range" or it.callee.name == "rentang") and len(it.args) == 3 and len(it.kwNames) == 0:
-                if self.arch == "arm64":
-                    unsupported("range dengan langkah")
                 k = 0
                 for a in it.args:
                     it.args[k] = self.lowerExpr(a, False)

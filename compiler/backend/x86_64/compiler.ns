@@ -1445,6 +1445,8 @@ class X86_64Compiler:
         self.emit("cmp rdx, 1")
         self.emit("jg " + up)
         self.emit("jl " + down)
+        self.emit("lea rdi, [strRangeZero]")
+        self.emit("call rtFail")
         self.emit("jmp " + end)
         self.label(up)
         self.emit("cmp rax, rcx")

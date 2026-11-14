@@ -147,6 +147,10 @@ strRangeInt: .quad 2
  .quad 36
  .ascii "range() needs whole-number arguments"
 .align 8
+strRangeZero: .quad 2
+ .quad 30
+ .ascii "range() arg 3 must not be zero"
+.align 8
 strHeapKey: .ascii "NusaHeap="
  .zero 1
 .align 8
