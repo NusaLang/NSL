@@ -14,3 +14,8 @@ func double(value):
 
 fn = double
 print(fn(6))
+
+class Inherited(Adder):
+    pass
+
+print(Inherited(10)(2))

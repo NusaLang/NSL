@@ -1552,6 +1552,12 @@ class X86_64Compiler:
             self.emit("lea rdx, [" + methodLabel(c.name, m.name) + "]")
             self.emit("lea rdx, [rdx*2+1]")
             self.emit("call rtMapSet")
+            if m.name == "__call__":
+                self.emit("mov rdi, " + clsLoc)
+                self.emit("mov rdi, [rdi+8]")
+                self.emit("lea rsi, [" + self.internString("__call__arity") + "]")
+                self.emit("mov rdx, " + str(2 * len(self.classes[c.name]["methodParams"][m.name]) + 1))
+                self.emit("call rtMapSet")
         for fname in self.classes[c.name]["fields"]:
             off = self.classes[c.name]["fieldOffset"][fname]
             self.emit("mov rdi, " + clsLoc)
@@ -2217,6 +2223,11 @@ class X86_64Compiler:
         self.emit("jne " + regular)
         self.emit("mov [rsp+" + str(8 * n) + "], rax")
         self.emit("mov rdi, rax")
+        self.emit("lea rsi, [" + self.internString("__call__arity") + "]")
+        self.emit("call rtFindMethodMaybe")
+        self.emit("cmp rax, " + str(n))
+        self.emit("jne rtNotCallable")
+        self.emit("mov rdi, [rsp+" + str(8 * n) + "]")
         self.emit("lea rsi, [" + self.internString("__call__") + "]")
         self.emit("call rtFindMethodMaybe")
         self.emit("test rax, rax")

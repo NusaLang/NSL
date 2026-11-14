@@ -1547,6 +1547,12 @@ class Arm64Compiler:
             self.emit("lsl x2, x2, 1")
             self.emit("add x2, x2, 1")
             self.emit("bl rtMapSet")
+            if m.name == "__call__":
+                self.varLoad(clsName, "x0")
+                self.emit("ldr x0, [x0, 8]")
+                self.emit("ldr x1, =" + self.internString("__call__arity"))
+                self.constTo("x2", 2 * len(self.classes[c.name]["methodParams"][m.name]) + 1)
+                self.emit("bl rtMapSet")
         for fname in self.classes[c.name]["fields"]:
             off = self.classes[c.name]["fieldOffset"][fname]
             self.varLoad(clsName, "x0")
@@ -2042,6 +2048,11 @@ class Arm64Compiler:
         self.emit("cmp x1, 5")
         self.emit("b.ne " + regular)
         self.emit("str x0, [sp, " + str(16 * len(args)) + "]")
+        self.emit("ldr x1, =" + self.internString("__call__arity"))
+        self.emit("bl rtFindMethodMaybe")
+        self.emit("cmp x0, " + str(len(args)))
+        self.emit("b.ne rtNotCallable")
+        self.emit("ldr x0, [sp, " + str(16 * len(args)) + "]")
         self.emit("ldr x1, =" + self.internString("__call__"))
         self.emit("bl rtFindMethodMaybe")
         self.emit("cbz x0, rtNotCallable")
