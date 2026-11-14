@@ -1,0 +1,24 @@
+class Bag:
+    func __init__(self):
+        self.items = []
+    func append(self, value):
+        self.items.append(value)
+    func pop(self):
+        return self.items.pop()
+    func get(self, index):
+        return self.items[index]
+    func push(self, value):
+        self.items.append(value)
+    func ambil(self, index):
+        return self.items[index]
+
+bag = Bag()
+bag.append(4)
+bag.append(5)
+print(bag.get(0), bag.pop())
+bag.push(6)
+print(bag.ambil(1))
+xs = []
+xs.append(9)
+print(xs.pop())
+print({"a": 2}.get("a"))

@@ -1901,6 +1901,44 @@ class Arm64Compiler:
                     return None
         return matched
 
+    func userHasMethod(self, name):
+        for clsName in self.classes:
+            if name in self.classes[clsName]["methods"]:
+                return True
+        return False
+
+    func genBuiltinMember(self, callee, name, args):
+        if (name == "append" or name == "push") and len(args) != 1:
+            fail("metode " + name + " butuh satu argumen")
+        if name == "pop" and len(args) != 0:
+            fail("metode pop butuh nol argumen")
+        if (name == "get" or name == "ambil") and (len(args) < 1 or len(args) > 2):
+            fail("metode " + name + " butuh satu atau dua argumen")
+        if name == "append" or name == "push":
+            self.genExpr(callee.target)
+            self.push("x0")
+            self.genExpr(args[0])
+            self.emit("mov x1, x0")
+            self.pop("x0")
+            self.emit("bl rtArrPush")
+            return None
+        if name == "pop":
+            self.genExpr(callee.target)
+            self.emit("bl rtArrPop")
+            return None
+        self.genExpr(callee.target)
+        self.push("x0")
+        self.genExpr(args[0])
+        self.push("x0")
+        if len(args) > 1:
+            self.genExpr(args[1])
+        else:
+            self.emit("mov x0, 0")
+        self.emit("mov x2, x0")
+        self.pop("x1")
+        self.pop("x0")
+        self.emit("bl rtMapGetDef")
+
     func genMethodCallGeneric(self, callee, name, args):
         sig = None
         if callee.target.type == "IDENT" and (callee.target.name == "self" or callee.target.name == "this" or callee.target.name == "ini") and self.currentSelfClass != None:
@@ -2002,35 +2040,28 @@ class Arm64Compiler:
                     if name in self.importInfo[mpath]["funcNames"]:
                         self.genCall(astModule.CallExpr(astModule.IdentExpr(pfx + name), args))
                         return None
-            if (name == "append" or name == "push") and len(args) != 1:
-                fail("metode " + name + " butuh satu argumen")
-            if (name == "get" or name == "ambil") and (len(args) < 1 or len(args) > 2):
-                fail("metode " + name + " butuh satu atau dua argumen")
-            if name == "append" or name == "push":
-                self.genExpr(callee.target)
-                self.push("x0")
-                self.genExpr(args[0])
-                self.emit("mov x1, x0")
-                self.pop("x0")
-                self.emit("bl rtArrPush")
-                return None
-            if name == "pop":
-                self.genExpr(callee.target)
-                self.emit("bl rtArrPop")
-                return None
-            if name == "get" or name == "ambil":
-                self.genExpr(callee.target)
-                self.push("x0")
-                self.genExpr(args[0])
-                self.push("x0")
-                if len(args) > 1:
-                    self.genExpr(args[1])
+            if name == "append" or name == "push" or name == "pop" or name == "get" or name == "ambil":
+                if self.userHasMethod(name):
+                    holder = self.newTemp()
+                    self.genExpr(callee.target)
+                    self.varStore(holder, "x0")
+                    callee = astModule.MemberExpr(astModule.IdentExpr(holder), name)
+                    builtinLbl = self.newLabel()
+                    doneLbl = self.newLabel()
+                    self.varLoad(holder, "x0")
+                    self.emit("tbnz x0, 0, " + builtinLbl)
+                    self.emit("cmp x0, 4")
+                    self.emit("b.ls " + builtinLbl)
+                    self.emit("ldr x1, [x0]")
+                    self.emit("cmp x1, 5")
+                    self.emit("b.ne " + builtinLbl)
+                    self.genMethodCallGeneric(callee, name, args)
+                    self.emit("b " + doneLbl)
+                    self.label(builtinLbl)
+                    self.genBuiltinMember(callee, name, args)
+                    self.label(doneLbl)
                 else:
-                    self.emit("mov x0, 0")
-                self.emit("mov x2, x0")
-                self.pop("x1")
-                self.pop("x0")
-                self.emit("bl rtMapGetDef")
+                    self.genBuiltinMember(callee, name, args)
                 return None
             if (name == "keys" or name == "kunci" or name == "values" or name == "nilai" or name == "items") and len(args) == 0:
                 self.genMapViewCall(callee, name, args)
