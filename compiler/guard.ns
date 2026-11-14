@@ -438,6 +438,10 @@ class Prep:
                         args.append(self.lowerExpr(arg, False))
                     helper = "nsRtTextZFill" if mname == "zfill" else "nsRtText" + mname[0].upper() + mname[1:]
                     return CallExpr(IdentExpr(helper), args)
+                if (mname == "center" or mname == "ljust" or mname == "rjust") and (len(e.args) == 1 or len(e.args) == 2):
+                    fill = self.lowerExpr(e.args[1], False) if len(e.args) == 2 else StringExpr(" ")
+                    side = 0 if mname == "center" else 1 if mname == "ljust" else 2
+                    return CallExpr(IdentExpr("nsRtTextJust"), [self.lowerExpr(callee.target, False), self.lowerExpr(e.args[0], False), fill, NumberExpr(side, False)])
                 if mname in BADMETHODS:
                     unsupported("metode '" + mname + "'")
                 if mname == "pop" and len(e.args) > 0:

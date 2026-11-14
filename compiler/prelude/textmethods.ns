@@ -56,4 +56,23 @@ func nsRtTextZFill(value, width):
     if len(value) > 0 and (value[0] == "-" or value[0] == "+"):
         return value[:1] + "0" * pad + value[1:]
     return "0" * pad + value
+
+func nsRtTextJust(value, width, fill, side):
+    if nsObjectTag(value) != 2:
+        if side == 0:
+            return value.center(width, fill)
+        if side == 1:
+            return value.ljust(width, fill)
+        return value.rjust(width, fill)
+    if nsKind(width) != 0 or nsObjectTag(fill) != 2 or len(fill) != 1:
+        lempar {"pesan": "invalid text padding"}
+    pad = width - len(value)
+    if pad <= 0:
+        return value
+    if side == 1:
+        return value + fill * pad
+    if side == 2:
+        return fill * pad + value
+    left = pad // 2
+    return fill * left + value + fill * (pad - left)
 """

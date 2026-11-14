@@ -1,0 +1,9 @@
+print("a".center(4), "a".center(5, "-"))
+print("ab".ljust(5, "."), "ab".rjust(5, "."))
+print("abc".center(2), "".ljust(3))
+
+class Custom:
+    func center(self, width, fill):
+        return "custom"
+
+print(Custom().center(5, "*"))

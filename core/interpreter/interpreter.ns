@@ -1439,6 +1439,12 @@ class Interpreter:
             return lambda: target.title()
         elif name == "zfill":
             return lambda width: target.zfill(width)
+        elif name == "center":
+            return lambda width, fill = " ": target.center(width, fill)
+        elif name == "ljust":
+            return lambda width, fill = " ": target.ljust(width, fill)
+        elif name == "rjust":
+            return lambda width, fill = " ": target.rjust(width, fill)
         elif name == "split":
             return lambda sep: splitText(target, sep)
         elif name == "replace":
