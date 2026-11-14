@@ -415,6 +415,11 @@ class Prep:
                 if name == "sum":
                     args.append(self.lowerExpr(e.args[1], False) if len(e.args) == 2 else NumberExpr(0, False))
                 return CallExpr(IdentExpr("nsRt" + name[0].upper() + name[1:]), args)
+            if e.callee.type == "IDENT" and e.callee.name in ["min", "max"] and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.classes) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
+                if len(e.args) == 0:
+                    unsupported("jumlah argumen " + e.callee.name)
+                items = self.lowerExpr(e.args[0], False) if len(e.args) == 1 else astModule.ListExpr([self.lowerExpr(a, False) for a in e.args])
+                return CallExpr(IdentExpr("nsRtMin" if e.callee.name == "min" else "nsRtMax"), [items])
             if e.callee.type == "IDENT" and (e.callee.name == "range" or e.callee.name == "rentang") and not (e.callee.name in self.funcSigs):
                 if len(e.args) < 1 or len(e.args) > 3:
                     unsupported("jumlah argumen range")

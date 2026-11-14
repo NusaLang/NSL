@@ -1,0 +1,17 @@
+print(min([4, 2, 7]), max([4, 2, 7]))
+print(min(4, 2, 7), max(4, 2, 7))
+print(min("cab"), max("cab"))
+print(min(range(2, 5)), max(range(2, 5)))
+print(min({"a": 1, "b": 2}), max({"a": 1, "b": 2}))
+class Counter:
+    func __init__(self):
+        self.value = 0
+    func __iter__(self):
+        return self
+    func __next__(self):
+        if self.value >= 3:
+            throw {"pesan": "StopIteration"}
+        self.value += 1
+        return self.value
+
+print(min(Counter()), max(Counter()))

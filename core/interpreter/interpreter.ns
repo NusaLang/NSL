@@ -341,8 +341,16 @@ class Interpreter:
         g.define("enumerate", lambda items, start = 0: nusaEnumerate(self.toList(items), start))
         g.define("sum", lambda items, start = 0: nusaSum(self.toList(items), start))
         g.define("abs", nusaAbs)
-        g.define("min", nusaMin)
-        g.define("max", nusaMax)
+        func minBuiltin(first, *rest):
+            if len(rest) == 0:
+                return nusaMin(self.toList(first))
+            return nusaMin(first, *rest)
+        func maxBuiltin(first, *rest):
+            if len(rest) == 0:
+                return nusaMax(self.toList(first))
+            return nusaMax(first, *rest)
+        g.define("min", minBuiltin)
+        g.define("max", maxBuiltin)
         g.define("round", nusaRound)
         g.define("pow", nusaPow)
         g.define("divmod", nusaDivmod)

@@ -72,6 +72,26 @@ func nsRtAll(items):
             return False
     return True
 
+func nsRtMin(items):
+    values = nsRtList(items)
+    if len(values) == 0:
+        lempar {"pesan": "min() arg is an empty sequence"}
+    best = values[0]
+    for item in values:
+        if nsRtObjectCompare(0, item, best):
+            best = item
+    return best
+
+func nsRtMax(items):
+    values = nsRtList(items)
+    if len(values) == 0:
+        lempar {"pesan": "max() arg is an empty sequence"}
+    best = values[0]
+    for item in values:
+        if nsRtObjectCompare(2, item, best):
+            best = item
+    return best
+
 func nsRtMapKeys(m):
     out = []
     for k in m:
