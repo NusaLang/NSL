@@ -1,0 +1,13 @@
+func show(**options):
+    return options
+
+print(show())
+print(show(a = 1, b = 2))
+options = {"x": 3, "y": 4}
+print(show(**options))
+
+func change(**values):
+    values["x"] = 9
+    return values
+
+print(change(**options), options)

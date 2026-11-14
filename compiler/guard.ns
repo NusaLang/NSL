@@ -170,6 +170,7 @@ class Prep:
         self.counter = 0
         self.funcSigs = {}
         self.funcRests = {}
+        self.funcKw = {}
         self.classes = {}
         self.methodSigs = {}
         self.fieldNames = {}
@@ -188,13 +189,16 @@ class Prep:
     func scan(self, stmts):
         self.funcSigs = {}
         self.funcRests = {}
+        self.funcKw = {}
         self.classes = {}
-        self.tables[self.moduleName] = [self.funcSigs, self.classes, self.funcRests]
+        self.tables[self.moduleName] = [self.funcSigs, self.classes, self.funcRests, self.funcKw]
         for s in stmts:
             if s.type == "FUNC":
                 self.funcSigs[s.name] = [s.params, s.defaults]
                 if s.restName != None:
                     self.funcRests[s.name] = len(s.params)
+                if s.kwName != None:
+                    self.funcKw[s.name] = True
             elif s.type == "CLASS":
                 methods = {}
                 for m in s.methods:
@@ -396,12 +400,28 @@ class Prep:
         body = BlockStmt([VarStmt(listName, CallExpr(IdentExpr("nsRtList"), [IdentExpr(spreadName)])), astModule.IfStmt(wrong, ThrowStmt(astModule.MapExpr(["pesan"], [StringExpr("argument count mismatch")])), None), astModule.ReturnStmt(CallExpr(IdentExpr(callee.name), forwarded))])
         return CallExpr(astModule.LambdaExpr(params, body), values)
 
+    func lowerKeywordCollector(self, call):
+        if len(call.args) > 1 or (len(call.args) == 1 and (call.args[0].type != "SPREAD" or not call.args[0].isKw)):
+            unsupported("panggilan fungsi **kwargs")
+        if len(call.args) == 1:
+            if len(call.kwNames) > 0:
+                unsupported("panggilan fungsi **kwargs")
+            value = CallExpr(IdentExpr("nsRtRequireMap"), [call.args[0].value])
+        else:
+            used = {}
+            for name in call.kwNames:
+                if name in used:
+                    unsupported("argumen bernama '" + name + "' dua kali")
+                used[name] = True
+            value = astModule.MapExpr(call.kwNames, call.kwValues)
+        return CallExpr(call.callee, [value])
+
     func lowerExpr(self, e, asCallee):
         if e == None:
             return None
         t = e.type
         if t == "IDENT":
-            if e.name in self.funcRests and not asCallee:
+            if (e.name in self.funcRests or e.name in self.funcKw) and not asCallee:
                 unsupported("fungsi *args sebagai nilai")
             if e.name == "__name__":
                 return StringExpr(self.moduleName)
@@ -431,6 +451,10 @@ class Prep:
             e.operand = self.lowerExpr(e.operand, False)
             return e
         if t == "CALL":
+            if e.callee.type == "IDENT" and e.callee.name in self.funcKw:
+                if self.outerLocals != None and e.callee.name in self.outerLocals:
+                    unsupported("panggilan fungsi **kwargs")
+                e = self.lowerKeywordCollector(e)
             for arg in e.args:
                 if arg.type == "SPREAD" and arg.value.type != "LIST":
                     return self.lowerExpr(self.lowerDynamicSpread(e), False)
@@ -709,6 +733,7 @@ class Prep:
         self.funcSigs = self.tables[self.moduleName][0]
         self.classes = self.tables[self.moduleName][1]
         self.funcRests = self.tables[self.moduleName][2]
+        self.funcKw = self.tables[self.moduleName][3]
         self.moduleAliases = {}
         for s in stmts:
             call = None
@@ -1177,8 +1202,11 @@ class Prep:
         return out
 
     func lowerFunc(self, f, isMethod):
-        if f.kwName != None or (f.restName != None and (isMethod or self.moduleName != "__main__" or len(f.defaults) > 0 or not hasattr(f, "restIndex") or f.restIndex != len(f.params))):
+        if (f.kwName != None and (isMethod or self.moduleName != "__main__" or f.restName != None or len(f.params) > 0 or len(f.defaults) > 0)) or (f.restName != None and (isMethod or self.moduleName != "__main__" or len(f.defaults) > 0 or not hasattr(f, "restIndex") or f.restIndex != len(f.params))):
             unsupported("parameter *args/**kwargs")
+        if f.kwName != None:
+            f.params.append(f.kwName)
+            f.kwName = None
         if f.restName != None:
             f.params.append(f.restName)
             f.restName = None
