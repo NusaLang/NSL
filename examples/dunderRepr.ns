@@ -1,0 +1,17 @@
+class Item:
+    func __str__(self):
+        return "display"
+    func __repr__(self):
+        return "debug"
+
+class OnlyRepr:
+    func __repr__(self):
+        return "only"
+
+class OnlyStr:
+    func __str__(self):
+        return "plain"
+
+print(Item(), [Item()])
+print(OnlyRepr(), [OnlyRepr()])
+print(OnlyStr(), [OnlyStr()])

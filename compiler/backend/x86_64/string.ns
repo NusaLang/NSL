@@ -103,21 +103,28 @@ rtTsNotStr:
     ret
 rtInstStr:
     push rdi
-    mov rcx, [rdi+8]
-rtInstScan:
-    test rcx, rcx
-    jz rtInstPlain
-    push rcx
-    mov rdi, [rcx+8]
     lea rsi, [strDunderStr]
-    call rtMapGet
-    pop rcx
+    call rtFindMethodMaybe
     test rax, rax
     jnz rtInstCall
-    mov rcx, [rcx+24]
-    jmp rtInstScan
+    mov rdi, [rsp]
+    lea rsi, [strDunderRepr]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtInstPlain
+    jmp rtInstCall
+rtInstRepr:
+    push rdi
+    lea rsi, [strDunderRepr]
+    call rtFindMethodMaybe
+    test rax, rax
+    jnz rtInstCall
+    mov rdi, [rsp]
+    lea rsi, [strDunderStr]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtInstPlain
 rtInstCall:
-    shr rax, 1
     push qword ptr [rsp]
     call rax
     add rsp, 16
@@ -133,6 +140,8 @@ rtRepr:
     jnz rtToStr
     cmp rdi, 4
     jbe rtToStr
+    cmp qword ptr [rdi], 5
+    je rtInstRepr
     cmp qword ptr [rdi], 2
     jne rtToStr
     push rdi
