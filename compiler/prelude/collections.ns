@@ -6,6 +6,26 @@ TEXT = """func nsRtModuleAttr(module, name):
         lempar {"pesan": "module attribute missing"}
     return module[name]
 
+func nsRtBuiltinErrorMatches(err, name):
+    if nsObjectTag(err) != 4 or not ("pesan" in err):
+        return False
+    message = err["pesan"]
+    if nsObjectTag(message) != 2:
+        return False
+    if name == "Exception" or name == "BaseException" or name == "RuntimeError":
+        return True
+    if name == "ValueError":
+        return message == "invalid number"
+    if name == "ZeroDivisionError" or name == "ArithmeticError":
+        return message == "division by zero"
+    if name == "IndexError" or name == "LookupError":
+        return message == "index out of range"
+    if name == "NameError":
+        return message.startswith("undefined variable")
+    if name == "TypeError":
+        return message.startswith("value is not callable") or message.startswith("Tipe ")
+    return False
+
 func nsRtMapKeys(m):
     out = []
     for k in m:

@@ -42,3 +42,15 @@ try:
     throw Different()
 catch (Problem, Different) as err:
     print("multi")
+
+try:
+    print(1 / 0)
+catch ValueError as err:
+    print("wrong error")
+catch ZeroDivisionError as err:
+    print("division", err["pesan"])
+
+try:
+    throw {"pesan": "other"}
+catch Exception as err:
+    print("generic", err["pesan"])

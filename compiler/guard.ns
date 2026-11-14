@@ -1271,9 +1271,14 @@ class Prep:
                     kinds = filter.elements if filter.type == "LIST" else [filter]
                     condition = None
                     for kind in kinds:
-                        if kind.type != "IDENT" or not (kind.name in self.classes):
+                        if kind.type != "IDENT":
                             unsupported("coba/tangkap dengan jenis kesalahan")
-                        match = CallExpr(IdentExpr("nsRtIsInstance"), [IdentExpr(errName), kind])
+                        if kind.name in self.classes:
+                            match = CallExpr(IdentExpr("nsRtIsInstance"), [IdentExpr(errName), kind])
+                        elif kind.name in ["Exception", "BaseException", "RuntimeError", "ValueError", "ZeroDivisionError", "ArithmeticError", "IndexError", "LookupError", "NameError", "TypeError"]:
+                            match = CallExpr(IdentExpr("nsRtBuiltinErrorMatches"), [IdentExpr(errName), StringExpr(kind.name)])
+                        else:
+                            unsupported("coba/tangkap dengan jenis kesalahan")
                         condition = match if condition == None else astModule.BinaryExpr("or", condition, match)
                     if condition == None:
                         condition = astModule.BoolExpr(False)
