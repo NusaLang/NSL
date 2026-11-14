@@ -1,0 +1,11 @@
+print("hELLO WORLD".capitalize())
+print("hELLO 123wORLD foo-bar".title())
+print("".capitalize(), "".title())
+print("7".zfill(4), "-7".zfill(4), "+7".zfill(4))
+print("12345".zfill(3), "x".zfill(0))
+
+class Custom:
+    func capitalize(self):
+        return "custom"
+
+print(Custom().capitalize())

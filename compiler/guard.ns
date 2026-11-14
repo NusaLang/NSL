@@ -431,12 +431,12 @@ class Prep:
                     for arg in e.args:
                         args.append(self.lowerExpr(arg, False))
                     return CallExpr(IdentExpr("nsRtMapPop" if len(e.args) == 2 else "nsRtMapPop1"), args)
-                textMethods = {"replace": 2, "lstrip": 0, "rstrip": 0}
+                textMethods = {"replace": 2, "lstrip": 0, "rstrip": 0, "capitalize": 0, "title": 0, "zfill": 1}
                 if mname in textMethods and len(e.args) == textMethods[mname]:
                     args = [self.lowerExpr(callee.target, False)]
                     for arg in e.args:
                         args.append(self.lowerExpr(arg, False))
-                    helper = "nsRtTextReplace" if mname == "replace" else "nsRtTextLStrip" if mname == "lstrip" else "nsRtTextRStrip"
+                    helper = "nsRtTextZFill" if mname == "zfill" else "nsRtText" + mname[0].upper() + mname[1:]
                     return CallExpr(IdentExpr(helper), args)
                 if mname in BADMETHODS:
                     unsupported("metode '" + mname + "'")

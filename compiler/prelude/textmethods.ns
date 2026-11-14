@@ -20,4 +20,40 @@ func nsRtTextRStrip(value):
     while i > 0 and (value[i - 1] == " " or value[i - 1] == "\\t" or value[i - 1] == "\\n" or value[i - 1] == "\\r"):
         i -= 1
     return value[:i]
+
+func nsRtTextCapitalize(value):
+    if nsObjectTag(value) != 2:
+        return value.capitalize()
+    if len(value) == 0:
+        return value
+    return value[:1].upper() + value[1:].lower()
+
+func nsRtTextTitle(value):
+    if nsObjectTag(value) != 2:
+        return value.title()
+    out = ""
+    start = True
+    for ch in value:
+        if ch.isalpha():
+            if start:
+                out += ch.upper()
+            else:
+                out += ch.lower()
+            start = False
+        else:
+            out += ch
+            start = True
+    return out
+
+func nsRtTextZFill(value, width):
+    if nsObjectTag(value) != 2:
+        return value.zfill(width)
+    if nsKind(width) != 0:
+        lempar {"pesan": "zfill() width must be int"}
+    pad = width - len(value)
+    if pad <= 0:
+        return value
+    if len(value) > 0 and (value[0] == "-" or value[0] == "+"):
+        return value[:1] + "0" * pad + value[1:]
+    return "0" * pad + value
 """

@@ -1433,6 +1433,12 @@ class Interpreter:
             return lambda: target.lower()
         elif name == "upper":
             return lambda: target.upper()
+        elif name == "capitalize":
+            return lambda: target.capitalize()
+        elif name == "title":
+            return lambda: target.title()
+        elif name == "zfill":
+            return lambda width: target.zfill(width)
         elif name == "split":
             return lambda sep: splitText(target, sep)
         elif name == "replace":
