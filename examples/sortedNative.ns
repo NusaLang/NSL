@@ -1,0 +1,4 @@
+values = [3, 1, 2]
+print(sorted(values), values)
+print(sorted(values, True), sorted("cab"))
+print(sorted(range(4, 0, -1)))

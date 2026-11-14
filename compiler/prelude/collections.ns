@@ -289,6 +289,9 @@ func nsRtSort0(value):
         return value.sort()
     return nsRtSort(value, False)
 
+func nsRtSorted(items, reverse):
+    return nsRtSortMerge(nsRtList(items), reverse)
+
 func nsRtMapPop(value, key, fallback):
     if nsObjectTag(value) != 4:
         lempar {"pesan": "pop() with a key needs a map"}

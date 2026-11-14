@@ -354,7 +354,7 @@ class Interpreter:
         g.define("round", nusaRound)
         g.define("pow", nusaPow)
         g.define("divmod", nusaDivmod)
-        g.define("sorted", nusaSorted)
+        g.define("sorted", lambda items, reverse = False: nusaSorted(self.toList(items), reverse))
         g.define("zip", zip)
         g.define("map", map)
         g.define("filter", filter)
