@@ -1,0 +1,5 @@
+m = {"a": 1}
+m.update({"b": 2})
+print(m)
+print(m.setdefault("a", 9), m.setdefault("c", 3), m.setdefault("d"))
+print(m)

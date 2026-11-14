@@ -402,6 +402,13 @@ class Prep:
                     for arg in e.args:
                         args.append(self.lowerExpr(arg, False))
                     return CallExpr(IdentExpr("nsRtCollection" + mname[0].upper() + mname[1:]), args)
+                if mname == "update" and len(e.args) == 1:
+                    return CallExpr(IdentExpr("nsRtMapUpdate"), [self.lowerExpr(callee.target, False), self.lowerExpr(e.args[0], False)])
+                if mname == "setdefault" and (len(e.args) == 1 or len(e.args) == 2):
+                    args = [self.lowerExpr(callee.target, False), self.lowerExpr(e.args[0], False)]
+                    if len(e.args) == 2:
+                        args.append(self.lowerExpr(e.args[1], False))
+                    return CallExpr(IdentExpr("nsRtMapSetDefault" if len(e.args) == 2 else "nsRtMapSetDefault1"), args)
                 if mname in BADMETHODS:
                     unsupported("metode '" + mname + "'")
                 if mname == "pop" and len(e.args) > 0:

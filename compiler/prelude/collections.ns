@@ -137,4 +137,23 @@ func nsRtCollectionInsert(value, index, item):
         i -= 1
     value[index] = item
     return None
+
+func nsRtMapUpdate(value, other):
+    if nsObjectTag(value) != 4:
+        return value.update(other)
+    for key in other:
+        value[key] = other[key]
+    return None
+
+func nsRtMapSetDefault(value, key, fallback):
+    if nsObjectTag(value) != 4:
+        return value.setdefault(key, fallback)
+    if not (key in value):
+        value[key] = fallback
+    return value[key]
+
+func nsRtMapSetDefault1(value, key):
+    if nsObjectTag(value) != 4:
+        return value.setdefault(key)
+    return nsRtMapSetDefault(value, key, None)
 """
