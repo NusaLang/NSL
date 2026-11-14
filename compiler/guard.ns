@@ -322,9 +322,18 @@ class Prep:
         return result
 
     func lowerCall(self, call):
+        args = []
         for a in call.args:
             if a.type == "SPREAD":
-                unsupported("argumen *spread")
+                if a.isKw or a.value.type != "LIST":
+                    unsupported("argumen *spread")
+                for item in a.value.elements:
+                    if item.type == "SPREAD":
+                        unsupported("argumen *spread")
+                    args.append(item)
+            else:
+                args.append(a)
+        call.args = args
         if len(call.kwNames) == 0:
             return call
         callee = call.callee
