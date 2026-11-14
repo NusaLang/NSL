@@ -355,6 +355,7 @@ class Parser:
             self.match(TokenType.COMMA)
         sawDefault = False
         restName = None
+        restIndex = None
         kwName = None
         while not self.check(TokenType.RPAREN):
             if self.check(TokenType.STAR) or self.check(TokenType.STARSTAR):
@@ -364,6 +365,7 @@ class Parser:
                     kwName = collector
                 else:
                     restName = collector
+                    restIndex = len(params)
                 if self.match(TokenType.COMMA) == None:
                     break
                 continue
@@ -383,7 +385,7 @@ class Parser:
             self.fail("anotasi tipe belum didukung kompiler")
         if self.check(TokenType.COLON):
             self.fail("anotasi tipe belum didukung kompiler")
-        return [params, defaults, receiver, restName, kwName]
+        return [params, defaults, receiver, restName, kwName, restIndex]
 
     func parseFunction(self):
         nameTok = self.expect(TokenType.IDENT, "Nama fungsi diharapkan")
@@ -391,6 +393,7 @@ class Parser:
         body = self.parseBlock()
         fn = FuncStmt(nameTok.text, sig[0], body, sig[1], sig[3], sig[4])
         fn.receiver = sig[2]
+        fn.restIndex = sig[5]
         return fn
 
     func parseClass(self):

@@ -1,0 +1,12 @@
+func collect(first, *rest):
+    return [first, rest]
+
+print(collect(1), collect(1, 2, 3))
+
+func total(*items):
+    result = 0
+    for item in items:
+        result += item
+    return result
+
+print(total(), total(1, 2, 3))

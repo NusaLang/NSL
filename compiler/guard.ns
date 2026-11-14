@@ -169,6 +169,7 @@ class Prep:
         self.arch = arch
         self.counter = 0
         self.funcSigs = {}
+        self.funcRests = {}
         self.classes = {}
         self.methodSigs = {}
         self.fieldNames = {}
@@ -186,11 +187,14 @@ class Prep:
     # Gathers signatures before anything is rewritten.
     func scan(self, stmts):
         self.funcSigs = {}
+        self.funcRests = {}
         self.classes = {}
-        self.tables[self.moduleName] = [self.funcSigs, self.classes]
+        self.tables[self.moduleName] = [self.funcSigs, self.classes, self.funcRests]
         for s in stmts:
             if s.type == "FUNC":
                 self.funcSigs[s.name] = [s.params, s.defaults]
+                if s.restName != None:
+                    self.funcRests[s.name] = len(s.params)
             elif s.type == "CLASS":
                 methods = {}
                 for m in s.methods:
@@ -335,6 +339,12 @@ class Prep:
             else:
                 args.append(a)
         call.args = args
+        if call.callee.type == "IDENT" and call.callee.name in self.funcRests:
+            if (self.outerLocals != None and call.callee.name in self.outerLocals) or len(call.kwNames) > 0 or len(args) < self.funcRests[call.callee.name]:
+                unsupported("panggilan fungsi *args")
+            fixed = self.funcRests[call.callee.name]
+            call.args = args[:fixed] + [astModule.ListExpr(args[fixed:])]
+            return call
         if len(call.kwNames) == 0:
             return call
         callee = call.callee
@@ -356,7 +366,7 @@ class Prep:
 
     func lowerDynamicSpread(self, call):
         callee = call.callee
-        if callee.type != "IDENT" or not (callee.name in self.funcSigs) or (self.outerLocals != None and callee.name in self.outerLocals) or len(call.kwNames) > 0:
+        if callee.type != "IDENT" or not (callee.name in self.funcSigs) or callee.name in self.funcRests or (self.outerLocals != None and callee.name in self.outerLocals) or len(call.kwNames) > 0:
             unsupported("argumen *spread")
         signature = self.funcSigs[callee.name]
         if len(signature[1]) > 0 or len(call.args) == 0 or call.args[len(call.args) - 1].type != "SPREAD" or call.args[len(call.args) - 1].isKw:
@@ -391,6 +401,8 @@ class Prep:
             return None
         t = e.type
         if t == "IDENT":
+            if e.name in self.funcRests and not asCallee:
+                unsupported("fungsi *args sebagai nilai")
             if e.name == "__name__":
                 return StringExpr(self.moduleName)
             if e.name == "__file__":
@@ -520,7 +532,7 @@ class Prep:
                     unsupported("field '" + mname + "' dipanggil sebagai fungsi")
                 callee.target = self.lowerExpr(callee.target, False)
             else:
-                e.callee = self.lowerExpr(callee, False)
+                e.callee = self.lowerExpr(callee, True)
             k = 0
             for a in e.args:
                 e.args[k] = self.lowerExpr(a, False)
@@ -696,6 +708,7 @@ class Prep:
     func lowerTop(self, stmts):
         self.funcSigs = self.tables[self.moduleName][0]
         self.classes = self.tables[self.moduleName][1]
+        self.funcRests = self.tables[self.moduleName][2]
         self.moduleAliases = {}
         for s in stmts:
             call = None
@@ -1164,8 +1177,11 @@ class Prep:
         return out
 
     func lowerFunc(self, f, isMethod):
-        if f.restName != None or f.kwName != None:
+        if f.kwName != None or (f.restName != None and (isMethod or self.moduleName != "__main__" or len(f.defaults) > 0 or not hasattr(f, "restIndex") or f.restIndex != len(f.params))):
             unsupported("parameter *args/**kwargs")
+        if f.restName != None:
+            f.params.append(f.restName)
+            f.restName = None
         k = 0
         for name in f.defaults:
             f.defaults[name] = self.lowerExpr(f.defaults[name], False)
