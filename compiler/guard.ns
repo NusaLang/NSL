@@ -231,6 +231,46 @@ class Prep:
         self.eachChild(node, visit)
         return unsafe[0]
 
+    func replaceImportChoice(self, node, variable, choices):
+        if node == None or not hasattr(node, "type"):
+            return node
+        if node.type == "FUNC" or node.type == "LAMBDA":
+            return node
+        if node.type == "CALL" and node.callee.type == "IDENT" and (node.callee.name == "impor" or node.callee.name == "import") and len(node.args) == 1 and node.args[0].type == "IDENT" and node.args[0].name == variable:
+            result = CallExpr(IdentExpr("impor"), [StringExpr(choices[len(choices) - 1])])
+            result.topImport = True
+            i = len(choices) - 2
+            while i >= 0:
+                call = CallExpr(IdentExpr("impor"), [StringExpr(choices[i])])
+                call.topImport = True
+                condition = astModule.BinaryExpr("==", IdentExpr(variable), StringExpr(choices[i]))
+                result = astModule.TernaryExpr(condition, call, result)
+                i -= 1
+            return result
+        self.eachChild(node, lambda child: self.replaceImportChoice(child, variable, choices))
+        return node
+
+    func liftImportChoices(self, stmts):
+        for st in stmts:
+            if st.type == "FUNC" and (st.name == "impor" or st.name == "import"):
+                return None
+        for s in stmts:
+            if s.type != "FOR_IN" or len(s.targets) != 1 or s.iterable.type != "LIST" or len(s.iterable.elements) == 0:
+                continue
+            choices = []
+            for item in s.iterable.elements:
+                if item.type != "STRING":
+                    choices = []
+                    break
+                choices.append(item.value)
+            if len(choices) == 0:
+                continue
+            mutated = {}
+            collectLocals(s.body, mutated)
+            if s.targets[0] in mutated or "impor" in mutated or "import" in mutated:
+                continue
+            self.replaceImportChoice(s.body, s.targets[0], choices)
+
     func liftClosures(self, stmts):
         added = []
         for outer in stmts:
@@ -294,6 +334,7 @@ class Prep:
 
     # Gathers signatures before anything is rewritten.
     func scan(self, stmts):
+        self.liftImportChoices(stmts)
         self.liftClosures(stmts)
         self.funcSigs = {}
         self.funcRests = {}
