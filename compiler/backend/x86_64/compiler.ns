@@ -2323,6 +2323,13 @@ class X86_64Compiler:
             self.genExpr(args[0])
             self.emit("mov rdi, rax")
             self.emit("call rtWithEnter")
+        elif name == "nsRtIsInstance":
+            self.genExpr(args[0])
+            self.emit("push rax")
+            self.genExpr(args[1])
+            self.emit("mov rsi, rax")
+            self.emit("pop rdi")
+            self.emit("call rtIsInstance")
         elif name == "nsRtWithExit":
             self.genExpr(args[0])
             self.emit("push rax")

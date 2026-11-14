@@ -1,0 +1,44 @@
+class Problem:
+    func __init__(self, message):
+        self.message = message
+
+class Specific(Problem):
+    pass
+
+class Different:
+    pass
+
+try:
+    throw Specific("one")
+catch Different as err:
+    print("wrong")
+catch Problem as err:
+    print("caught", err.message)
+else:
+    print("wrong else")
+finally:
+    print("finally one")
+
+try:
+    print("body")
+catch Problem as err:
+    print("wrong")
+else:
+    print("else")
+finally:
+    print("finally two")
+
+try:
+    try:
+        throw Different()
+    catch Problem as err:
+        print("wrong")
+    finally:
+        print("inner finally")
+catch err:
+    print("outer")
+
+try:
+    throw Different()
+catch (Problem, Different) as err:
+    print("multi")

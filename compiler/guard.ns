@@ -1258,7 +1258,43 @@ class Prep:
 
     func lowerTry(self, s):
         if s.clauses != None or s.elseBlock != None:
-            unsupported("coba/tangkap dengan jenis kesalahan")
+            errName = self.fresh("catchError")
+            catcher = ThrowStmt(IdentExpr(errName))
+            clauses = s.clauses if s.clauses != None else []
+            i = len(clauses) - 1
+            while i >= 0:
+                clause = clauses[i]
+                filter = clause["filter"]
+                if filter == None:
+                    condition = astModule.BoolExpr(True)
+                else:
+                    kinds = filter.elements if filter.type == "LIST" else [filter]
+                    condition = None
+                    for kind in kinds:
+                        if kind.type != "IDENT" or not (kind.name in self.classes):
+                            unsupported("coba/tangkap dengan jenis kesalahan")
+                        match = CallExpr(IdentExpr("nsRtIsInstance"), [IdentExpr(errName), kind])
+                        condition = match if condition == None else astModule.BinaryExpr("or", condition, match)
+                    if condition == None:
+                        condition = astModule.BoolExpr(False)
+                body = self.lowerStmt(clause["body"])
+                if clause["var"] != "":
+                    alias = self.fresh("catchValue")
+                    self.renameCompExpr(body, {clause["var"]: alias})
+                    body = BlockStmt([VarStmt(alias, IdentExpr(errName)), body])
+                catcher = astModule.IfStmt(condition, body, catcher)
+                i -= 1
+            inner = TryStmt(self.lowerStmt(s.tryBlock), errName, BlockStmt([catcher]), None)
+            if s.elseBlock != None:
+                normal = self.fresh("catchNormal")
+                inner.catchBlock.stmts.insert(0, ExprStmt(AssignExpr(IdentExpr(normal), "=", astModule.BoolExpr(False))))
+                body = BlockStmt([VarStmt(normal, astModule.BoolExpr(True)), inner, astModule.IfStmt(IdentExpr(normal), self.lowerStmt(s.elseBlock), None)])
+            else:
+                body = BlockStmt([inner])
+            if s.finallyBlock == None:
+                return body
+            outerErr = self.fresh("catchFinally")
+            return self.lowerTry(TryStmt(body, outerErr, BlockStmt([ThrowStmt(IdentExpr(outerErr))]), s.finallyBlock))
         s.tryBlock = self.lowerStmt(s.tryBlock)
         s.catchBlock = self.lowerStmt(s.catchBlock)
         s.finallyBlock = self.lowerStmt(s.finallyBlock)

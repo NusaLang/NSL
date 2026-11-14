@@ -191,6 +191,32 @@ rtEnumNameSetCheck:
     str x2, [x0, 8]
     mov x0, x2
     ret
+rtIsInstance:
+    tbnz x1, 0, rtIiNo
+    cmp x1, 4
+    b.ls rtIiNo
+    ldr x2, [x1]
+    cmp x2, 7
+    b.ne rtIiNo
+    tbnz x0, 0, rtIiNo
+    cmp x0, 4
+    b.ls rtIiNo
+    ldr x2, [x0]
+    cmp x2, 5
+    b.ne rtIiNo
+    ldr x0, [x0, 8]
+rtIiLoop:
+    cbz x0, rtIiNo
+    cmp x0, x1
+    b.eq rtIiYes
+    ldr x0, [x0, 24]
+    b rtIiLoop
+rtIiYes:
+    mov x0, 4
+    ret
+rtIiNo:
+    mov x0, 2
+    ret
 rtWithEnter:
     tbnz x0, 0, rtWePlain
     cmp x0, 4

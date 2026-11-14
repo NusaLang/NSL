@@ -232,6 +232,33 @@ rtEnumNameSetCheck:
     mov [rdi+8], rdx
     mov rax, rdx
     ret
+rtIsInstance:
+    test sil, 1
+    jnz rtIiNo
+    cmp rsi, 4
+    jbe rtIiNo
+    cmp qword ptr [rsi], 7
+    jne rtIiNo
+    test dil, 1
+    jnz rtIiNo
+    cmp rdi, 4
+    jbe rtIiNo
+    cmp qword ptr [rdi], 5
+    jne rtIiNo
+    mov rax, [rdi+8]
+rtIiLoop:
+    test rax, rax
+    jz rtIiNo
+    cmp rax, rsi
+    je rtIiYes
+    mov rax, [rax+24]
+    jmp rtIiLoop
+rtIiYes:
+    mov eax, 4
+    ret
+rtIiNo:
+    mov eax, 2
+    ret
 rtWithEnter:
     test dil, 1
     jnz rtWePlain
