@@ -791,9 +791,14 @@ class Arm64Compiler:
     func pop(self, reg):
         self.emit("ldr " + reg + ", [sp], 16")
 
-    func genModuleObject(self, idx, funcNames, varNames, classNames, prefix):
+    func genModuleObject(self, idx, funcNames, varNames, classNames, prefix, moduleName, moduleFile):
         self.emit("bl rtMapNew")
         self.push("x0")
+        for field in [["__name__", moduleName], ["__file__", moduleFile]]:
+            self.emit("ldr x0, [sp]")
+            self.emit("ldr x1, =" + self.internString(field[0]))
+            self.emit("ldr x2, =" + self.internString(field[1]))
+            self.emit("bl rtMapSet")
         for name in funcNames:
             self.emit("ldr x0, [sp]")
             self.emit("ldr x1, =" + self.internString(name))
@@ -1173,7 +1178,7 @@ class Arm64Compiler:
             self.genClass(cs)
         for st in info["initStmts"]:
             self.genStmt(st)
-        self.genModuleObject(self.importIndex[name], info["funcNames"], info["varNames"], info["classNames"], info["prefix"])
+        self.genModuleObject(self.importIndex[name], info["funcNames"], info["varNames"], info["classNames"], info["prefix"], name, self.resolvedOf[name])
 
     func importedName(self, s):
         call = None

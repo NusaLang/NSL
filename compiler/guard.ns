@@ -177,6 +177,7 @@ class Prep:
         self.moduleName = "__main__"
         self.filePath = None
         self.tables = {}
+        self.moduleAliases = {}
 
     func fresh(self, base):
         self.counter += 1
@@ -491,7 +492,9 @@ class Prep:
             return e
         if t == "MEMBER":
             if e.name == "__name__" or e.name == "__file__":
-                unsupported("atributo " + e.name)
+                if e.target.type != "IDENT" or not (e.target.name in self.moduleAliases):
+                    unsupported("atributo " + e.name)
+                return CallExpr(IdentExpr("nsRtModuleAttr"), [self.lowerExpr(e.target, False), StringExpr(e.name)])
             if not asCallee and (e.name in self.methodSigs):
                 unsupported("metode '" + e.name + "' dipakai sebagai nilai")
             e.target = self.lowerExpr(e.target, False)
@@ -615,6 +618,18 @@ class Prep:
     func lowerTop(self, stmts):
         self.funcSigs = self.tables[self.moduleName][0]
         self.classes = self.tables[self.moduleName][1]
+        self.moduleAliases = {}
+        for s in stmts:
+            call = None
+            name = None
+            if s.type == "EXPR" and s.expr.type == "ASSIGN" and s.expr.target.type == "IDENT" and s.expr.op == "=":
+                call = s.expr.value
+                name = s.expr.target.name
+            elif s.type == "VAR":
+                call = s.value
+                name = s.name
+            if call != None and call.type == "CALL" and call.callee.type == "IDENT" and (call.callee.name == "impor" or call.callee.name == "import") and len(call.args) == 1 and call.args[0].type == "STRING":
+                self.moduleAliases[name] = True
         out = []
         for s in stmts:
             call = None

@@ -695,9 +695,14 @@ class X86_64Compiler:
                 "prefix": prefix
             }
 
-    func genModuleObject(self, idx, funcNames, varNames, classNames, prefix):
+    func genModuleObject(self, idx, funcNames, varNames, classNames, prefix, moduleName, moduleFile):
         self.emit("call rtMapNew")
         self.emit("push rax")
+        for field in [["__name__", moduleName], ["__file__", moduleFile]]:
+            self.emit("mov rdi, [rsp]")
+            self.emit("lea rsi, [" + self.internString(field[0]) + "]")
+            self.emit("lea rdx, [" + self.internString(field[1]) + "]")
+            self.emit("call rtMapSet")
         for name in funcNames:
             self.emit("mov rdi, [rsp]")
             self.emit("lea rsi, [" + self.internString(name) + "]")
@@ -1178,7 +1183,7 @@ class X86_64Compiler:
             self.genClass(cs)
         for st in info["initStmts"]:
             self.genStmt(st)
-        self.genModuleObject(self.importIndex[name], info["funcNames"], info["varNames"], info["classNames"], info["prefix"])
+        self.genModuleObject(self.importIndex[name], info["funcNames"], info["varNames"], info["classNames"], info["prefix"], name, self.resolvedOf[name])
 
     func importedName(self, s):
         call = None

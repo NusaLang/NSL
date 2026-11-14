@@ -1,7 +1,12 @@
 # Map views and list repeat.
 # The text below is Nusantara source that is compiled into every program that needs it.
 
-TEXT = """func nsRtMapKeys(m):
+TEXT = """func nsRtModuleAttr(module, name):
+    if nsObjectTag(module) != 4 or not (name in module):
+        lempar {"pesan": "module attribute missing"}
+    return module[name]
+
+func nsRtMapKeys(m):
     out = []
     for k in m:
         push(out, k)

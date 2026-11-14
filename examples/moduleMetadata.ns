@@ -1,0 +1,4 @@
+mathUtil = impor("mathUtil.ns")
+print(mathUtil.__name__)
+print(mathUtil.__file__.endswith("/examples/mathUtil.ns"))
+print(mathUtil["__name__"], mathUtil["__file__"] == mathUtil.__file__)
