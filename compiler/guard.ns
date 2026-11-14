@@ -409,6 +409,13 @@ class Prep:
                     if len(e.args) == 2:
                         args.append(self.lowerExpr(e.args[1], False))
                     return CallExpr(IdentExpr("nsRtMapSetDefault" if len(e.args) == 2 else "nsRtMapSetDefault1"), args)
+                textMethods = {"replace": 2, "lstrip": 0, "rstrip": 0}
+                if mname in textMethods and len(e.args) == textMethods[mname]:
+                    args = [self.lowerExpr(callee.target, False)]
+                    for arg in e.args:
+                        args.append(self.lowerExpr(arg, False))
+                    helper = "nsRtTextReplace" if mname == "replace" else "nsRtTextLStrip" if mname == "lstrip" else "nsRtTextRStrip"
+                    return CallExpr(IdentExpr(helper), args)
                 if mname in BADMETHODS:
                     unsupported("metode '" + mname + "'")
                 if mname == "pop" and len(e.args) > 0:

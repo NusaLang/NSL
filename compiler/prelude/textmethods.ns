@@ -1,0 +1,23 @@
+TEXT = """func nsRtTextReplace(value, old, new):
+    if nsObjectTag(value) != 2:
+        return value.replace(old, new)
+    if old == "":
+        return value
+    return new.join(value.split(old))
+
+func nsRtTextLStrip(value):
+    if nsObjectTag(value) != 2:
+        return value.lstrip()
+    i = 0
+    while i < len(value) and (value[i] == " " or value[i] == "\\t" or value[i] == "\\n" or value[i] == "\\r"):
+        i += 1
+    return value[i:]
+
+func nsRtTextRStrip(value):
+    if nsObjectTag(value) != 2:
+        return value.rstrip()
+    i = len(value)
+    while i > 0 and (value[i - 1] == " " or value[i - 1] == "\\t" or value[i - 1] == "\\n" or value[i - 1] == "\\r"):
+        i -= 1
+    return value[:i]
+"""

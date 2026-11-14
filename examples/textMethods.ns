@@ -1,0 +1,9 @@
+print("  hi ".lstrip(), "  hi \n".rstrip())
+print("banana".replace("an", "o"))
+print("abc".replace("", "x"))
+
+class Label:
+    func lstrip(self):
+        return 9
+
+print(Label().lstrip())
