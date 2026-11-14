@@ -589,6 +589,21 @@ rtNumSlow:
     ldp lr, xzr, [sp], 16
     ret
 rtArith:
+    cbnz x2, rtArithNumericCheck
+    tbnz x0, 0, rtArithAddCheckRight
+    cmp x0, 4
+    b.ls rtArithAddCheckRight
+    ldr x3, [x0]
+    cmp x3, 5
+    b.eq rtArithAddInstance
+rtArithAddCheckRight:
+    tbnz x1, 0, rtArithNumericCheck
+    cmp x1, 4
+    b.ls rtArithNumericCheck
+    ldr x3, [x1]
+    cmp x3, 5
+    b.eq rtArithAddInstance
+rtArithNumericCheck:
     and x3, x0, x1
     tbnz x3, 0, rtNumSlow
     tbnz x0, 0, rtArithChkB
@@ -629,6 +644,13 @@ rtArithGo:
     cmp x21, 3
     b.eq rtArDiv
     b rtArMod
+rtArithAddInstance:
+    stp lr, x19, [sp, -16]!
+    stp x20, x21, [sp, -16]!
+    mov x19, x0
+    mov x20, x1
+    mov x21, 0
+    b rtArithAddMethod
 rtArithToSlow:
     mov x0, x19
     mov x1, x20
@@ -677,11 +699,51 @@ rtArDone:
 rtArithOther:
     mov x0, x19
     mov x1, x20
-    cbz x21, rtArithConcat
+    cbz x21, rtArithAddMethod
     cmp x21, 2
     b.eq rtArithMulCheck
     ldr x0, =strBadOp
     b rtFail
+rtArithAddMethod:
+    tbnz x19, 0, rtAamRight
+    cmp x19, 4
+    b.ls rtAamRight
+    ldr x2, [x19]
+    cmp x2, 5
+    b.ne rtAamRight
+    mov x0, x19
+    ldr x1, =strDunderAdd
+    bl rtFindMethodMaybe
+    cbnz x0, rtAamLeftCall
+rtAamRight:
+    tbnz x20, 0, rtAamFallback
+    cmp x20, 4
+    b.ls rtAamFallback
+    ldr x2, [x20]
+    cmp x2, 5
+    b.ne rtAamFallback
+    mov x0, x20
+    ldr x1, =strDunderRAdd
+    bl rtFindMethodMaybe
+    cbz x0, rtAamFallback
+    mov x16, x0
+    str x20, [sp, -16]!
+    str x19, [sp, -16]!
+    b rtAamCall
+rtAamLeftCall:
+    mov x16, x0
+    str x19, [sp, -16]!
+    str x20, [sp, -16]!
+rtAamCall:
+    blr x16
+    add sp, sp, 32
+    ldp x20, x21, [sp], 16
+    ldp lr, x19, [sp], 16
+    ret
+rtAamFallback:
+    mov x0, x19
+    mov x1, x20
+    b rtArithConcat
 rtArithConcat:
     ldp x20, x21, [sp], 16
     ldp lr, x19, [sp], 16

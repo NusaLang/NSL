@@ -31,6 +31,14 @@ strDunderExit: .quad 2
  .quad 8
  .ascii "__exit__"
 .align 8
+strDunderAdd: .quad 2
+ .quad 7
+ .ascii "__add__"
+.align 8
+strDunderRAdd: .quad 2
+ .quad 8
+ .ascii "__radd__"
+.align 8
 strDunderGetItem: .quad 2
  .quad 11
  .ascii "__getitem__"
