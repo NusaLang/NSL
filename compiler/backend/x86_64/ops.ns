@@ -460,9 +460,19 @@ rtItInst:
     push r12
     call rax
     add rsp, 8
-    cmp rax, r12
-    je rtItFail
     mov rdi, rax
+    cmp rdi, 4
+    jbe rtItInstPlain
+    test dil, 1
+    jnz rtItInstPlain
+    cmp qword ptr [rdi], 5
+    jne rtItInstPlain
+    push rdi
+    call fnnsRtIteratorList
+    add rsp, 8
+    pop r12
+    ret
+rtItInstPlain:
     call rtIter
     pop r12
     ret

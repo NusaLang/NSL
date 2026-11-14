@@ -26,6 +26,18 @@ func nsRtBuiltinErrorMatches(err, name):
         return message.startswith("value is not callable") or message.startswith("Tipe ")
     return False
 
+func nsRtIteratorList(iterator):
+    out = []
+    while True:
+        try:
+            value = iterator.__next__()
+        catch err:
+            if nsObjectTag(err) == 4 and "pesan" in err and err["pesan"] == "StopIteration":
+                break
+            lempar err
+        push(out, value)
+    return out
+
 func nsRtMapKeys(m):
     out = []
     for k in m:

@@ -442,8 +442,18 @@ rtItInst:
     str x19, [sp, -16]!
     blr x16
     add sp, sp, 16
-    cmp x0, x19
-    b.eq rtItFail
+    cmp x0, 4
+    b.ls rtItInstPlain
+    tbnz x0, 0, rtItInstPlain
+    ldr x1, [x0]
+    cmp x1, 5
+    b.ne rtItInstPlain
+    str x0, [sp, -16]!
+    bl fnnsRtIteratorList
+    add sp, sp, 16
+    ldp lr, x19, [sp], 16
+    ret
+rtItInstPlain:
     bl rtIter
     ldp lr, x19, [sp], 16
     ret

@@ -1,0 +1,13 @@
+class Counter:
+    func __init__(self):
+        self.value = 0
+    func __iter__(self):
+        return self
+    func __next__(self):
+        if self.value >= 3:
+            throw {"pesan": "StopIteration"}
+        self.value += 1
+        return self.value
+
+for value in Counter():
+    print(value)
