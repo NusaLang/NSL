@@ -31,7 +31,7 @@ func nsRtFmod(x, y):
         ey = ey - 1
     neg = px[0] == 1
     if ex < ey or (ex == ey and mx < my):
-        r = float(mx)
+        r = mx * 1.0
     else:
         while ex > ey:
             d = mx - my
@@ -41,7 +41,7 @@ func nsRtFmod(x, y):
             ex = ex - 1
         if mx >= my:
             mx = mx - my
-        r = float(mx)
+        r = mx * 1.0
     step = 1073741824.0
     while ex <= -30:
         r = r / step

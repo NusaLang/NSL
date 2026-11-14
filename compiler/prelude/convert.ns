@@ -49,7 +49,7 @@ func nsRtToFloat(v):
         if nsBigSign(v) < 0:
             return -f
         return f
-    return float(v)
+    return v * 1.0
 
 func nsRtBigStr(v):
     p = nsRtParts(v)
@@ -73,7 +73,14 @@ func nsRtFloatKind(text):
     if i < n and (t[i] == "-" or t[i] == "+"):
         neg = t[i] == "-"
         i += 1
-    low = t[i:n].lower()
+    low = ""
+    k = i
+    while k < n:
+        c = ord(t[k])
+        if c >= 65 and c <= 90:
+            c += 32
+        low = low + chr(c)
+        k += 1
     if low == "inf" or low == "infinity":
         if neg:
             return 3
