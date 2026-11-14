@@ -80,4 +80,61 @@ func nsRtCount(value, item):
             return len(value) + 1
         return len(value.split(item)) - 1
     return value.count(item)
+
+func nsRtCollectionIndex(value, item):
+    if nsObjectTag(value) != 3:
+        return value.index(item)
+    i = 0
+    while i < len(value):
+        if value[i] == item:
+            return i
+        i += 1
+    lempar {"pesan": "ValueError: nilai tidak ada di larik"}
+
+func nsRtCollectionRemove(value, item):
+    if nsObjectTag(value) != 3:
+        return value.remove(item)
+    i = nsRtCollectionIndex(value, item)
+    while i < len(value) - 1:
+        value[i] = value[i + 1]
+        i += 1
+    pop(value)
+    return None
+
+func nsRtCollectionReverse(value):
+    if nsObjectTag(value) != 3:
+        return value.reverse()
+    i = 0
+    n = len(value)
+    while i < n // 2:
+        tmp = value[i]
+        value[i] = value[n - 1 - i]
+        value[n - 1 - i] = tmp
+        i += 1
+    return None
+
+func nsRtCollectionExtend(value, more):
+    if nsObjectTag(value) != 3:
+        return value.extend(more)
+    for item in nsRtUnpackList(more):
+        push(value, item)
+    return None
+
+func nsRtCollectionInsert(value, index, item):
+    if nsObjectTag(value) != 3:
+        return value.insert(index, item)
+    n = len(value)
+    if index < 0:
+        index += n
+        if index < 0:
+            index = 0
+    if index > n:
+        index = n
+    push(value, None)
+    i = n
+    while i > index:
+        value[i] = value[i - 1]
+        i -= 1
+    value[index] = item
+    return None
 """
