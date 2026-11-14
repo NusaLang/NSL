@@ -1,0 +1,10 @@
+m = {"a": 1, "b": 2, "c": 3}
+n = m
+print(m.pop("b"), m.pop("z"), m.pop("z", 9))
+print(m, n)
+m["d"] = 4
+print(m)
+large = {}
+for i in range(20):
+    large[i] = i * i
+print(large.pop(10), len(large), large[19])

@@ -69,6 +69,34 @@ rtMapNew:
     lea rdx, [rax+48]
     mov [rax+24], rdx
     ret
+rtMapReplace:
+    test dil, 1
+    jnz rtMrBad
+    cmp rdi, 4
+    jbe rtMrBad
+    cmp qword ptr [rdi], 4
+    jne rtMrBad
+    test sil, 1
+    jnz rtMrBad
+    cmp rsi, 4
+    jbe rtMrBad
+    cmp qword ptr [rsi], 4
+    jne rtMrBad
+    mov rax, [rsi+8]
+    mov [rdi+8], rax
+    mov rax, [rsi+16]
+    mov [rdi+16], rax
+    mov rax, [rsi+24]
+    mov [rdi+24], rax
+    mov rax, [rsi+32]
+    mov [rdi+32], rax
+    mov rax, [rsi+40]
+    mov [rdi+40], rax
+    mov rax, rdi
+    ret
+rtMrBad:
+    lea rdi, [strBadOp]
+    jmp rtFail
 rtHash:
     test dil, 1
     jz rtHashPtr

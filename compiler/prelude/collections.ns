@@ -197,4 +197,22 @@ func nsRtSort0(value):
     if nsObjectTag(value) != 3:
         return value.sort()
     return nsRtSort(value, False)
+
+func nsRtMapPop(value, key, fallback):
+    if nsObjectTag(value) != 4:
+        lempar {"pesan": "pop() with a key needs a map"}
+    if not (key in value):
+        return fallback
+    found = value[key]
+    remaining = {}
+    for entry in value:
+        if entry != key:
+            remaining[entry] = value[entry]
+    nsMapReplace(value, remaining)
+    return found
+
+func nsRtMapPop1(value, key):
+    if nsObjectTag(value) != 4:
+        lempar {"pesan": "pop() with a key needs a map"}
+    return nsRtMapPop(value, key, None)
 """

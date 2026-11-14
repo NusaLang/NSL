@@ -234,7 +234,7 @@ func mapPop(m, key, fallback = None):
         val = m[key]
         remaining = {}
         for k in m:
-            if k != key:
+            if k != str(key):
                 remaining[k] = m[k]
         for k in nusaList(m.keys()):
             del m[k]
@@ -242,4 +242,3 @@ func mapPop(m, key, fallback = None):
             m[k] = remaining[k]
         return val
     return fallback
-
