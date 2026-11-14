@@ -1,0 +1,12 @@
+func total(a, b, c):
+    return a + b + c
+
+items = [2, 3]
+print(total(1, *items))
+print(total(*[1, 2, 3]))
+
+func count(a, b):
+    return a * 10 + b
+
+values = range(2, 4)
+print(count(*values))

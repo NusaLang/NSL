@@ -354,6 +354,38 @@ class Prep:
             return self.bindKeywords(call, first)
         unsupported("argumen bernama pada panggilan ini")
 
+    func lowerDynamicSpread(self, call):
+        callee = call.callee
+        if callee.type != "IDENT" or not (callee.name in self.funcSigs) or (self.outerLocals != None and callee.name in self.outerLocals) or len(call.kwNames) > 0:
+            unsupported("argumen *spread")
+        signature = self.funcSigs[callee.name]
+        if len(signature[1]) > 0 or len(call.args) == 0 or call.args[len(call.args) - 1].type != "SPREAD" or call.args[len(call.args) - 1].isKw:
+            unsupported("argumen *spread")
+        required = len(signature[0]) - len(call.args) + 1
+        if required < 0:
+            unsupported("argumen *spread")
+        params = []
+        values = []
+        forwarded = []
+        i = 0
+        while i < len(call.args) - 1:
+            if call.args[i].type == "SPREAD":
+                unsupported("argumen *spread")
+            name = self.fresh("spreadArg")
+            params.append(name)
+            values.append(call.args[i])
+            forwarded.append(IdentExpr(name))
+            i += 1
+        spreadName = self.fresh("spreadInput")
+        listName = self.fresh("spreadList")
+        params.append(spreadName)
+        values.append(call.args[len(call.args) - 1].value)
+        for j in range(required):
+            forwarded.append(IndexExpr(IdentExpr(listName), NumberExpr(j, False)))
+        wrong = astModule.BinaryExpr("!=", CallExpr(IdentExpr("len"), [IdentExpr(listName)]), NumberExpr(required, False))
+        body = BlockStmt([VarStmt(listName, CallExpr(IdentExpr("nsRtList"), [IdentExpr(spreadName)])), astModule.IfStmt(wrong, ThrowStmt(astModule.MapExpr(["pesan"], [StringExpr("argument count mismatch")])), None), astModule.ReturnStmt(CallExpr(IdentExpr(callee.name), forwarded))])
+        return CallExpr(astModule.LambdaExpr(params, body), values)
+
     func lowerExpr(self, e, asCallee):
         if e == None:
             return None
@@ -387,6 +419,9 @@ class Prep:
             e.operand = self.lowerExpr(e.operand, False)
             return e
         if t == "CALL":
+            for arg in e.args:
+                if arg.type == "SPREAD" and arg.value.type != "LIST":
+                    return self.lowerExpr(self.lowerDynamicSpread(e), False)
             if e.callee.type == "IDENT" and (e.callee.name in CAMELBUILTINS) and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.classes):
                 e.callee = IdentExpr(CAMELBUILTINS[e.callee.name])
             if e.callee.type == "IDENT" and (e.callee.name == "gcInfo" or e.callee.name == "gcForce" or e.callee.name == "gc_info" or e.callee.name == "gc_paksa") and not (e.callee.name in self.funcSigs):
