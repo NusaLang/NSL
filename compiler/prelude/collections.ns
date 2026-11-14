@@ -54,6 +54,24 @@ func nsRtEnumerate(items, start):
         n += 1
     return out
 
+func nsRtSum(items, start):
+    total = start
+    for item in items:
+        total += item
+    return total
+
+func nsRtAny(items):
+    for item in items:
+        if item:
+            return True
+    return False
+
+func nsRtAll(items):
+    for item in items:
+        if not item:
+            return False
+    return True
+
 func nsRtMapKeys(m):
     out = []
     for k in m:

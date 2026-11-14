@@ -407,6 +407,14 @@ class Prep:
                     unsupported("jumlah argumen enumerate")
                 start = self.lowerExpr(e.args[1], False) if len(e.args) == 2 else NumberExpr(0, False)
                 return CallExpr(IdentExpr("nsRtEnumerate"), [self.lowerExpr(e.args[0], False), start])
+            if e.callee.type == "IDENT" and e.callee.name in ["sum", "any", "all"] and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.classes) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
+                name = e.callee.name
+                if len(e.args) < 1 or len(e.args) > (2 if name == "sum" else 1):
+                    unsupported("jumlah argumen " + name)
+                args = [self.lowerExpr(e.args[0], False)]
+                if name == "sum":
+                    args.append(self.lowerExpr(e.args[1], False) if len(e.args) == 2 else NumberExpr(0, False))
+                return CallExpr(IdentExpr("nsRt" + name[0].upper() + name[1:]), args)
             if e.callee.type == "IDENT" and (e.callee.name == "range" or e.callee.name == "rentang") and not (e.callee.name in self.funcSigs):
                 if len(e.args) < 1 or len(e.args) > 3:
                     unsupported("jumlah argumen range")

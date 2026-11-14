@@ -339,7 +339,7 @@ class Interpreter:
         g.define("list", lambda arg = None: self.toList(arg))
         g.define("larik", lambda arg = None: self.toList(arg))
         g.define("enumerate", lambda items, start = 0: nusaEnumerate(self.toList(items), start))
-        g.define("sum", nusaSum)
+        g.define("sum", lambda items, start = 0: nusaSum(self.toList(items), start))
         g.define("abs", nusaAbs)
         g.define("min", nusaMin)
         g.define("max", nusaMax)
@@ -350,8 +350,8 @@ class Interpreter:
         g.define("zip", zip)
         g.define("map", map)
         g.define("filter", filter)
-        g.define("any", any)
-        g.define("all", all)
+        g.define("any", lambda items: any(self.toList(items)))
+        g.define("all", lambda items: all(self.toList(items)))
         func truthy(x):
             return interp.isTruthy(x)
 
