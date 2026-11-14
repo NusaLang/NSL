@@ -361,7 +361,13 @@ class Prep:
             return e
         if t == "BINARY":
             if e.op == "**":
-                unsupported("operator **")
+                left = e.left
+                if left.type == "UNARY" and left.op == "-":
+                    left = left.operand
+                right = e.right
+                if left.type != "NUMBER" or left.isFloat or right.type != "NUMBER" or right.isFloat or right.big != None or right.value < 0:
+                    unsupported("operator ** di luar int literal")
+                return CallExpr(IdentExpr("nsRtPowInt"), [self.lowerExpr(e.left, False), self.lowerExpr(e.right, False)])
             e.left = self.lowerExpr(e.left, False)
             e.right = self.lowerExpr(e.right, False)
             return e

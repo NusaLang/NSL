@@ -1,7 +1,14 @@
 # The slow path of the arithmetic operators, for what the inline code cannot do.
 # The text below is Nusantara source that is compiled into every program that needs it.
 
-TEXT = """func nsRtNumOp(op, a, b):
+TEXT = """func nsRtPowInt(a, e):
+    if e > 100000 and a != 0 and a != 1 and a != -1:
+        lempar {"pesan": "exponent too large"}
+    pa = nsRtParts(a)
+    r = nsRtBigPow(pa[0], pa[1], e)
+    return nsRtMakeInt(r[0], r[1])
+
+func nsRtNumOp(op, a, b):
     ka = nsKind(a)
     kb = nsKind(b)
     if op == 6:
