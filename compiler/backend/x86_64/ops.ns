@@ -36,7 +36,12 @@ rtLen:
     cmp rax, 2
     jb rtLenBad
     cmp rax, 4
+    je rtLenMap
+    cmp rax, 5
+    je rtLenInst
     ja rtLenBad
+    jmp rtLenPlain
+rtLenMap:
     cmp rax, 4
     jne rtLenPlain
     call rtRangeCheck
@@ -49,6 +54,15 @@ rtLen:
 rtLenPlain:
     mov rax, [rdi+8]
     lea rax, [rax*2+1]
+    ret
+rtLenInst:
+    push rdi
+    lea rsi, [strDunderLen]
+    call rtFindMethod
+    mov r11, rax
+    push qword ptr [rsp]
+    call r11
+    add rsp, 16
     ret
 rtLenBad:
     lea rdi, [strBadLen]

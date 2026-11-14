@@ -220,12 +220,18 @@ rtMmFail:
     ldr x0, =strNoMethod
     b rtFail
 rtFindMethod:
+    stp lr, xzr, [sp, -16]!
+    bl rtFindMethodMaybe
+    ldp lr, xzr, [sp], 16
+    cbz x0, rtFmFail
+    ret
+rtFindMethodMaybe:
     stp lr, x19, [sp, -16]!
     stp x20, xzr, [sp, -16]!
     ldr x19, [x0, 8]
     mov x20, x1
 rtFmLoop:
-    cbz x19, rtFmFail
+    cbz x19, rtFmMissing
     ldr x0, [x19, 8]
     mov x1, x20
     bl rtMapGet
@@ -234,6 +240,11 @@ rtFmLoop:
     b rtFmLoop
 rtFmFound:
     lsr x0, x0, 1
+    ldp x20, xzr, [sp], 16
+    ldp lr, x19, [sp], 16
+    ret
+rtFmMissing:
+    mov x0, 0
     ldp x20, xzr, [sp], 16
     ldp lr, x19, [sp], 16
     ret

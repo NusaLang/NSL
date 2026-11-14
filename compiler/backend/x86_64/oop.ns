@@ -263,10 +263,15 @@ rtMmFail:
     lea rdi, [strNoMethod]
     jmp rtFail
 rtFindMethod:
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtFmFail
+    ret
+rtFindMethodMaybe:
     mov rcx, [rdi+8]
 rtFmLoop:
     test rcx, rcx
-    jz rtFmFail
+    jz rtFmMissing
     push rcx
     push rsi
     mov rdi, [rcx+8]
@@ -279,6 +284,9 @@ rtFmLoop:
     jmp rtFmLoop
 rtFmFound:
     shr rax, 1
+    ret
+rtFmMissing:
+    xor eax, eax
     ret
 rtFmFail:
     lea rdi, [strNoMethod]

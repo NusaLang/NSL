@@ -3,6 +3,14 @@ strIsRange: .quad 2
  .quad 7
  .ascii "isRange"
 .align 8
+strDunderLen: .quad 2
+ .quad 7
+ .ascii "__len__"
+.align 8
+strDunderBool: .quad 2
+ .quad 8
+ .ascii "__bool__"
+.align 8
 strNone: .quad 2
  .quad 6
  .ascii "kosong"

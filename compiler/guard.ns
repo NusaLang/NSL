@@ -1104,7 +1104,7 @@ class Prep:
             for m in s.methods:
                 if hasattr(m, "kind") and m.kind != "":
                     unsupported("metode static/class/property")
-                if m.name.startswith("__") and m.name.endswith("__") and m.name != "__init__" and m.name != "__str__":
+                if m.name.startswith("__") and m.name.endswith("__") and m.name != "__init__" and m.name != "__str__" and m.name != "__len__" and m.name != "__bool__":
                     unsupported("metode khusus " + m.name)
                 self.lowerFunc(m, True)
             return s

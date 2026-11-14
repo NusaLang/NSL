@@ -8,6 +8,8 @@ ARITH_RUNTIME = """rtTruthy:
     je rtTrLen
     cmp rax, 6
     je rtTrFloat
+    cmp rax, 5
+    je rtTrInst
     mov rax, 1
     ret
 rtTrLen:
@@ -21,6 +23,55 @@ rtTrFloat:
     ucomisd xmm0, xmm1
     setne al
     movzx eax, al
+    ret
+rtTrInst:
+    push r12
+    mov r12, rdi
+    lea rsi, [strDunderBool]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtTrInstLen
+    push r12
+    call rax
+    add rsp, 8
+    jmp rtTrInstValue
+rtTrInstLen:
+    mov rdi, r12
+    lea rsi, [strDunderLen]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtTrInstYes
+    push r12
+    call rax
+    add rsp, 8
+    mov rdi, rax
+    mov rsi, 1
+    call rtCmp
+    cmp rax, 3
+    je rtCmpTypeError
+    cmp rax, 0
+    setg al
+    movzx eax, al
+    pop r12
+    ret
+rtTrInstValue:
+    cmp rax, 2
+    jbe rtTrInstNo
+    test al, 1
+    jnz rtTrInstYes
+    cmp rax, 4
+    je rtTrInstYes
+    mov rdi, rax
+    call rtTruthy
+    pop r12
+    ret
+rtTrInstYes:
+    mov eax, 1
+    pop r12
+    ret
+rtTrInstNo:
+    xor eax, eax
+    pop r12
     ret
 rtEq:
     cmp rdi, rsi

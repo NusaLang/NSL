@@ -11,6 +11,8 @@ ARITH_RUNTIME = """rtTruthy:
     b.eq rtTrLen
     cmp x1, 6
     b.eq rtTrFloat
+    cmp x1, 5
+    b.eq rtTrInst
 rtTrYes:
     mov x0, 1
     ret
@@ -27,6 +29,51 @@ rtTrFloat:
     ldr d0, [x0, 8]
     fcmp d0, #0.0
     cset x0, ne
+    ret
+rtTrInst:
+    stp lr, x19, [sp, -16]!
+    mov x19, x0
+    ldr x1, =strDunderBool
+    bl rtFindMethodMaybe
+    cbz x0, rtTrInstLen
+    mov x16, x0
+    str x19, [sp, -16]!
+    blr x16
+    add sp, sp, 16
+    b rtTrInstValue
+rtTrInstLen:
+    mov x0, x19
+    ldr x1, =strDunderLen
+    bl rtFindMethodMaybe
+    cbz x0, rtTrInstYes
+    mov x16, x0
+    str x19, [sp, -16]!
+    blr x16
+    add sp, sp, 16
+    mov x1, 1
+    bl rtCmp
+    cmp x0, 3
+    b.eq rtCmpTypeError
+    cmp x0, 0
+    cset x0, gt
+    ldp lr, x19, [sp], 16
+    ret
+rtTrInstValue:
+    cmp x0, 2
+    b.ls rtTrInstNo
+    tbnz x0, 0, rtTrInstYes
+    cmp x0, 4
+    b.eq rtTrInstYes
+    bl rtTruthy
+    ldp lr, x19, [sp], 16
+    ret
+rtTrInstYes:
+    mov x0, 1
+    ldp lr, x19, [sp], 16
+    ret
+rtTrInstNo:
+    mov x0, 0
+    ldp lr, x19, [sp], 16
     ret
 rtEq:
     cmp x0, x1
