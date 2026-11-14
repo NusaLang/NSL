@@ -1,0 +1,8 @@
+a, *middle, z = [1, 2, 3, 4]
+print(a, middle, z)
+first, *rest = "abc"
+print(first, rest)
+head, *tail = range(0, 4)
+print(head, tail)
+*keys, last = {"a": 1, "b": 2}
+print(keys, last)

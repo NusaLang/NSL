@@ -1020,7 +1020,16 @@ class Prep:
 
     func lowerTuple(self, s):
         if s.starIndex >= 0:
-            unsupported("penugasan beruntun dengan '*'")
+            tmp = self.fresh("tp")
+            n = len(s.targets)
+            value = self.lowerExpr(s.value, False)
+            unpacked = CallExpr(IdentExpr("nsRtUnpackStar"), [value, NumberExpr(s.starIndex, False), NumberExpr(n - 1 - s.starIndex, False)])
+            stmts = [VarStmt(tmp, unpacked)]
+            k = 0
+            for target in s.targets:
+                stmts.append(ExprStmt(AssignExpr(self.lowerExpr(target, False), "=", IndexExpr(IdentExpr(tmp), NumberExpr(k, False)))))
+                k += 1
+            return BlockStmt(stmts)
         n = len(s.targets)
         stmts = []
         if s.isLiteral:

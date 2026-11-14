@@ -27,4 +27,34 @@ func nsRtListRepeat(a, n):
             push(res, x)
         i += 1
     return res
+
+func nsRtUnpackList(value):
+    if tipe(value) == "larik":
+        return value
+    if tipe(value) == "teks":
+        out = []
+        for ch in value:
+            push(out, ch)
+        return out
+    if tipe(value) == "peta":
+        if "isRange" in value:
+            return nsRtRangeList(value)
+        return nsRtMapKeys(value)
+    lempar {"pesan": "value is not iterable"}
+
+func nsRtUnpackStar(value, before, after):
+    values = nsRtUnpackList(value)
+    if len(values) < before + after:
+        lempar {"pesan": "tidak cukup nilai untuk dibongkar"}
+    out = []
+    i = 0
+    while i < before:
+        push(out, values[i])
+        i += 1
+    push(out, values[before:len(values) - after])
+    i = len(values) - after
+    while i < len(values):
+        push(out, values[i])
+        i += 1
+    return out
 """
