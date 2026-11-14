@@ -82,6 +82,8 @@ rtIndex:
     b.eq rtIdxArr
     cmp x2, 4
     b.eq rtIdxMap
+    cmp x2, 5
+    b.eq rtIdxInst
     cmp x2, 2
     b.ne rtIdxFail
     tbz x1, 0, rtIdxFail
@@ -132,6 +134,21 @@ rtIdxMapDone:
     ldp x20, xzr, [sp], 16
     ldp lr, x19, [sp], 16
     ret
+rtIdxInst:
+    stp lr, x19, [sp, -16]!
+    stp x20, xzr, [sp, -16]!
+    mov x19, x0
+    mov x20, x1
+    ldr x1, =strDunderGetItem
+    bl rtFindMethod
+    mov x16, x0
+    str x19, [sp, -16]!
+    str x20, [sp, -16]!
+    blr x16
+    add sp, sp, 32
+    ldp x20, xzr, [sp], 16
+    ldp lr, x19, [sp], 16
+    ret
 rtIdxArr:
     tbz x1, 0, rtIdxFail
     asr x1, x1, 1
@@ -158,6 +175,8 @@ rtSetIndex:
     ldr x3, [x0]
     cmp x3, 4
     b.eq rtMapSet
+    cmp x3, 5
+    b.eq rtSetInst
     cmp x3, 3
     b.ne rtIdxFail
     tbz x1, 0, rtIdxFail
@@ -173,6 +192,24 @@ rtSiA1:
     str x2, [x5, x1, lsl 3]
     mov x0, x2
     ret
+rtSetInst:
+    stp lr, x19, [sp, -16]!
+    stp x20, x21, [sp, -16]!
+    mov x19, x0
+    mov x20, x1
+    mov x21, x2
+    ldr x1, =strDunderSetItem
+    bl rtFindMethod
+    mov x16, x0
+    str x19, [sp, -16]!
+    str x20, [sp, -16]!
+    str x21, [sp, -16]!
+    blr x16
+    add sp, sp, 48
+    mov x0, x21
+    ldp x20, x21, [sp], 16
+    ldp lr, x19, [sp], 16
+    ret
 rtIn:
     stp lr, x19, [sp, -16]!
     stp x20, x21, [sp, -16]!
@@ -185,6 +222,8 @@ rtIn:
     ldr x2, [x20]
     cmp x2, 4
     b.eq rtInMap
+    cmp x2, 5
+    b.eq rtInInst
     cmp x2, 3
     b.eq rtInArr
     cmp x2, 2
@@ -226,6 +265,24 @@ rtInMap:
     str x20, [sp, -16]!
     bl fnnsRtRangeList
     add sp, sp, 16
+    mov x20, x0
+    b rtInArr
+rtInInst:
+    mov x0, x20
+    ldr x1, =strDunderContains
+    bl rtFindMethodMaybe
+    cbz x0, rtInInstIter
+    mov x16, x0
+    str x20, [sp, -16]!
+    str x19, [sp, -16]!
+    blr x16
+    add sp, sp, 32
+    bl rtValueTruthy
+    cbnz x0, rtInYes
+    b rtInNo
+rtInInstIter:
+    mov x0, x20
+    bl rtIter
     mov x20, x0
     b rtInArr
 rtInMapPlain:
@@ -342,6 +399,8 @@ rtIter:
 rtItNot:
     cmp x1, 4
     b.eq rtItMap
+    cmp x1, 5
+    b.eq rtItInst
     cmp x1, 2
     b.ne rtItFail
     stp lr, x19, [sp, -16]!
@@ -373,6 +432,20 @@ rtItMap:
     bl fnnsRtRangeList
     add sp, sp, 16
     ldp lr, xzr, [sp], 16
+    ret
+rtItInst:
+    stp lr, x19, [sp, -16]!
+    mov x19, x0
+    ldr x1, =strDunderIter
+    bl rtFindMethod
+    mov x16, x0
+    str x19, [sp, -16]!
+    blr x16
+    add sp, sp, 16
+    cmp x0, x19
+    b.eq rtItFail
+    bl rtIter
+    ldp lr, x19, [sp], 16
     ret
 rtItMapPlain:
     mov x0, x1

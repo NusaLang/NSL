@@ -1,0 +1,24 @@
+class Box:
+    func __init__(self):
+        self.items = [4, 7, 9]
+    func __getitem__(self, index):
+        return self.items[index]
+    func __contains__(self, item):
+        return item in self.items
+    func __setitem__(self, index, value):
+        self.items[index] = value
+    func __iter__(self):
+        return self.items
+
+box = Box()
+print(box[1], 7 in box, 5 in box)
+
+class IterOnly:
+    func __iter__(self):
+        return [1, 2]
+
+print(2 in IterOnly(), 3 in IterOnly())
+for item in box:
+    print(item)
+box[1] = 5
+print(box[1], 7 in box, 5 in box)

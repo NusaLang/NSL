@@ -77,6 +77,8 @@ rtIndex:
     je rtIdxArr
     cmp rax, 4
     je rtIdxMap
+    cmp rax, 5
+    je rtIdxInst
     cmp rax, 2
     jne rtIdxFail
     test sil, 1
@@ -115,6 +117,20 @@ rtIdxMapCheck:
     push rsi
     call fnnsRtRangeIndex
     add rsp, 16
+    ret
+rtIdxInst:
+    push r12
+    push r13
+    mov r12, rdi
+    mov r13, rsi
+    lea rsi, [strDunderGetItem]
+    call rtFindMethod
+    push r12
+    push r13
+    call rax
+    add rsp, 16
+    pop r13
+    pop r12
     ret
 rtIdxArr:
     test sil, 1
@@ -231,6 +247,8 @@ rtSetIndex:
     mov rax, [rdi]
     cmp rax, 4
     je rtMapSet
+    cmp rax, 5
+    je rtSetInst
     cmp rax, 3
     jne rtIdxFail
     test sil, 1
@@ -246,6 +264,26 @@ rtSiA1:
     mov rax, [rdi+24]
     mov [rax+rsi*8], rdx
     ret
+rtSetInst:
+    push r12
+    push r13
+    push r14
+    mov r12, rdi
+    mov r13, rsi
+    mov r14, rdx
+    lea rsi, [strDunderSetItem]
+    call rtFindMethod
+    push r12
+    push r13
+    push r14
+    call rax
+    add rsp, 24
+    mov rax, r14
+    mov rdx, r14
+    pop r14
+    pop r13
+    pop r12
+    ret
 rtIn:
     cmp rsi, 4
     jbe rtInNo
@@ -254,6 +292,8 @@ rtIn:
     mov rax, [rsi]
     cmp rax, 4
     je rtInMap
+    cmp rax, 5
+    je rtInInst
     cmp rax, 3
     je rtInArr
     cmp rax, 2
@@ -342,6 +382,33 @@ rtInMapPlain:
     setne al
     movzx eax, al
     ret
+rtInInst:
+    push r12
+    push r13
+    mov r12, rsi
+    mov r13, rdi
+    mov rdi, r12
+    lea rsi, [strDunderContains]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtInInstIter
+    push r12
+    push r13
+    call rax
+    add rsp, 16
+    mov rdi, rax
+    call rtValueTruthy
+    pop r13
+    pop r12
+    ret
+rtInInstIter:
+    mov rdi, r12
+    call rtIter
+    mov rsi, rax
+    mov rdi, r13
+    pop r13
+    pop r12
+    jmp rtInArr
 rtIter:
     cmp rdi, 4
     jbe rtItFail
@@ -355,6 +422,8 @@ rtIter:
 rtItNot:
     cmp rax, 4
     je rtItMap
+    cmp rax, 5
+    je rtItInst
     cmp rax, 2
     jne rtItFail
     push r12
@@ -382,6 +451,20 @@ rtItMap:
     push rdi
     call fnnsRtRangeList
     add rsp, 8
+    ret
+rtItInst:
+    push r12
+    mov r12, rdi
+    lea rsi, [strDunderIter]
+    call rtFindMethod
+    push r12
+    call rax
+    add rsp, 8
+    cmp rax, r12
+    je rtItFail
+    mov rdi, rax
+    call rtIter
+    pop r12
     ret
 rtItMapPlain:
     push r12
