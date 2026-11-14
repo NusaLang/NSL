@@ -6,10 +6,13 @@ TEXT = """func nsRtModuleAttr(module, name):
         lempar {"pesan": "module attribute missing"}
     return module[name]
 
-func nsRtRequireMap(value):
-    if nsObjectTag(value) != 4:
+func nsRtMergeKw(base, extra):
+    if nsObjectTag(extra) != 4:
         lempar {"pesan": "**kwargs needs a map"}
-    return nsRtCollectionCopy(value)
+    out = nsRtCollectionCopy(base)
+    for key in extra:
+        out[key] = extra[key]
+    return out
 
 func nsRtBuiltinErrorMatches(err, name):
     if nsObjectTag(err) != 4 or not ("pesan" in err):

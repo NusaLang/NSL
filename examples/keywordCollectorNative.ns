@@ -11,3 +11,5 @@ func change(**values):
     return values
 
 print(change(**options), options)
+print(show(**options, x = 9))
+print(show(**{"a": 1}, **{"b": 2}))

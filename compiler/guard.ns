@@ -401,19 +401,13 @@ class Prep:
         return CallExpr(astModule.LambdaExpr(params, body), values)
 
     func lowerKeywordCollector(self, call):
-        if len(call.args) > 1 or (len(call.args) == 1 and (call.args[0].type != "SPREAD" or not call.args[0].isKw)):
-            unsupported("panggilan fungsi **kwargs")
-        if len(call.args) == 1:
-            if len(call.kwNames) > 0:
+        value = astModule.MapExpr([], [])
+        for arg in call.args:
+            if arg.type != "SPREAD" or not arg.isKw:
                 unsupported("panggilan fungsi **kwargs")
-            value = CallExpr(IdentExpr("nsRtRequireMap"), [call.args[0].value])
-        else:
-            used = {}
-            for name in call.kwNames:
-                if name in used:
-                    unsupported("argumen bernama '" + name + "' dua kali")
-                used[name] = True
-            value = astModule.MapExpr(call.kwNames, call.kwValues)
+            value = CallExpr(IdentExpr("nsRtMergeKw"), [value, arg.value])
+        if len(call.kwNames) > 0:
+            value = CallExpr(IdentExpr("nsRtMergeKw"), [value, astModule.MapExpr(call.kwNames, call.kwValues)])
         return CallExpr(call.callee, [value])
 
     func lowerExpr(self, e, asCallee):
