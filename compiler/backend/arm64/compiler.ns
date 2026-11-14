@@ -2188,6 +2188,13 @@ class Arm64Compiler:
             self.emit("mov x1, x0")
             self.pop("x0")
             self.emit("bl rtMapReplace")
+        elif name == "nsRtEnumValue":
+            self.genExpr(args[0])
+            self.push("x0")
+            self.genExpr(args[1])
+            self.emit("mov x1, x0")
+            self.pop("x0")
+            self.emit("bl rtEnumValue")
         elif name == "intDiv":
             self.genExpr(args[0])
             self.push("x0")

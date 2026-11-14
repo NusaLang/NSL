@@ -40,6 +40,18 @@ rtNewInstDone:
     ldp x20, xzr, [sp], 16
     ldp lr, x19, [sp], 16
     ret
+rtEnumValue:
+    stp lr, x0, [sp, -16]!
+    stp x1, xzr, [sp, -16]!
+    mov x0, 32
+    bl rtAlloc
+    ldp x2, xzr, [sp], 16
+    ldp lr, x1, [sp], 16
+    mov x3, 8
+    str x3, [x0]
+    str x1, [x0, 8]
+    str x2, [x0, 16]
+    ret
 rtFieldGet:
     tbnz x0, 0, rtFgNull
     cmp x0, 4
@@ -49,6 +61,8 @@ rtFieldGet:
     b.eq rtMapGet
     cmp x2, 7
     b.eq rtClassAttrGet
+    cmp x2, 8
+    b.eq rtEnumFieldGet
     cmp x2, 5
     b.ne rtFgNull
     stp lr, x19, [sp, -16]!
@@ -75,6 +89,25 @@ rtFgAttr:
     ret
 rtFgNull:
     mov x0, 0
+    ret
+rtEnumFieldGet:
+    ldr x2, [x1, 8]
+    cmp x2, 4
+    b.eq rtEnumName
+    cmp x2, 5
+    b.ne rtFgNull
+    ldr w2, [x1, 16]
+    ldr w3, =0x756c6176
+    cmp w2, w3
+    b.ne rtFgNull
+    ldr x0, [x0, 16]
+    ret
+rtEnumName:
+    ldr w2, [x1, 16]
+    ldr w3, =0x656d616e
+    cmp w2, w3
+    b.ne rtFgNull
+    ldr x0, [x0, 8]
     ret
 rtFgMiss:
     mov x0, 0
@@ -111,6 +144,8 @@ rtFieldSet:
     ldr x3, [x0]
     cmp x3, 4
     b.eq rtMapSet
+    cmp x3, 8
+    b.eq rtEnumFieldSet
     cmp x3, 7
     b.eq rtFsClass
     cmp x3, 5
@@ -135,6 +170,27 @@ rtFsMiss:
 rtFsClass:
     ldr x0, [x0, 32]
     b rtMapSet
+rtEnumFieldSet:
+    ldr x3, [x1, 8]
+    cmp x3, 5
+    b.ne rtEnumNameSetCheck
+    ldr w3, [x1, 16]
+    ldr w4, =0x756c6176
+    cmp w3, w4
+    b.ne rtEnumNameSetCheck
+    str x2, [x0, 16]
+    mov x0, x2
+    ret
+rtEnumNameSetCheck:
+    cmp x3, 4
+    b.ne rtFsMiss
+    ldr w3, [x1, 16]
+    ldr w4, =0x656d616e
+    cmp w3, w4
+    b.ne rtFsMiss
+    str x2, [x0, 8]
+    mov x0, x2
+    ret
 rtCallable:
     tbz x0, 0, rtNotCallable
     lsr x0, x0, 1

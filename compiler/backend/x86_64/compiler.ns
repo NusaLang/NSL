@@ -2380,6 +2380,13 @@ class X86_64Compiler:
             self.emit("mov rsi, rax")
             self.emit("pop rdi")
             self.emit("call rtMapReplace")
+        elif name == "nsRtEnumValue":
+            self.genExpr(args[0])
+            self.emit("push rax")
+            self.genExpr(args[1])
+            self.emit("mov rsi, rax")
+            self.emit("pop rdi")
+            self.emit("call rtEnumValue")
         elif name == "intDiv":
             self.genExpr(args[0])
             self.emit("push rax")

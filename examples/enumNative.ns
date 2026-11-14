@@ -1,0 +1,9 @@
+enum Color { Red, Blue }
+print(Color.Red.name, Color.Red.value)
+print(Color.Blue.name, Color.Blue.value)
+print(Color.Red == Color.Red, Color.Red == Color.Blue)
+print(Color.Red)
+Color.Red.value = 7
+print(Color.Red.value)
+Color.Red.name = "Crimson"
+print(Color.Red.name)

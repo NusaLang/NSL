@@ -1108,8 +1108,18 @@ class Prep:
                     unsupported("metode khusus " + m.name)
                 self.lowerFunc(m, True)
             return s
-        if t == "STRUCT" or t == "ENUM":
-            unsupported("bentuk/jenis")
+        if t == "ENUM":
+            tmp = self.fresh("enum")
+            stmts = [VarStmt(tmp, astModule.MapExpr([], []))]
+            i = 0
+            for name in s.variants:
+                value = CallExpr(IdentExpr("nsRtEnumValue"), [StringExpr(name), NumberExpr(i, False)])
+                stmts.append(ExprStmt(AssignExpr(IndexExpr(IdentExpr(tmp), StringExpr(name)), "=", value)))
+                i += 1
+            stmts.append(ExprStmt(AssignExpr(IdentExpr(s.name), "=", IdentExpr(tmp))))
+            return BlockStmt(stmts)
+        if t == "STRUCT":
+            unsupported("bentuk")
         if t == "WITH":
             unsupported("with")
         if t == "IF":

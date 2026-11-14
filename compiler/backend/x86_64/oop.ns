@@ -40,13 +40,28 @@ rtNewInstFields:
     jmp rtNewInstFields
 rtNewInstDone:
     ret
+rtEnumValue:
+    push rdi
+    push rsi
+    mov rdi, 32
+    call rtAlloc
+    pop rsi
+    pop rdi
+    mov qword ptr [rax], 8
+    mov [rax+8], rdi
+    mov [rax+16], rsi
+    ret
 rtFieldGet:
     test dil, 1
     jnz rtFgMapFallback
     cmp rdi, 4
     jbe rtFgMapFallback
     cmp qword ptr [rdi], 5
-    jne rtFgMapFallback
+    je rtFgInstance
+    cmp qword ptr [rdi], 8
+    je rtEnumFieldGet
+    jmp rtFgMapFallback
+rtFgInstance:
     push r12
     push r13
     push r14
@@ -101,6 +116,20 @@ rtFgMapFallback:
     ret
 rtFgNull:
     xor eax, eax
+    ret
+rtEnumFieldGet:
+    cmp qword ptr [rsi+8], 4
+    je rtEnumName
+    cmp qword ptr [rsi+8], 5
+    jne rtFgNull
+    cmp dword ptr [rsi+16], 0x756c6176
+    jne rtFgNull
+    mov rax, [rdi+16]
+    ret
+rtEnumName:
+    cmp dword ptr [rsi+16], 0x656d616e
+    jne rtFgNull
+    mov rax, [rdi+8]
     ret
 rtClassAttrGet:
     push r12
@@ -175,6 +204,8 @@ rtFsMapFallback:
     jnz rtFsMiss
     cmp rdi, 4
     jbe rtFsMiss
+    cmp qword ptr [rdi], 8
+    je rtEnumFieldSet
     cmp qword ptr [rdi], 7
     je rtFsClass
     cmp qword ptr [rdi], 4
@@ -184,6 +215,22 @@ rtFsMapFallback:
 rtFsClass:
     mov rdi, [rdi+32]
     call rtMapSet
+    ret
+rtEnumFieldSet:
+    cmp qword ptr [rsi+8], 5
+    jne rtEnumNameSetCheck
+    cmp dword ptr [rsi+16], 0x756c6176
+    jne rtEnumNameSetCheck
+    mov [rdi+16], rdx
+    mov rax, rdx
+    ret
+rtEnumNameSetCheck:
+    cmp qword ptr [rsi+8], 4
+    jne rtFsMiss
+    cmp dword ptr [rsi+16], 0x656d616e
+    jne rtFsMiss
+    mov [rdi+8], rdx
+    mov rax, rdx
     ret
 rtCallable:
     test dil, 1
