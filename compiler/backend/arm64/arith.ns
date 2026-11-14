@@ -89,6 +89,12 @@ rtTrInstNo:
     ldp lr, x19, [sp], 16
     ret
 rtNe:
+    stp lr, xzr, [sp, -16]!
+    bl rtNeValue
+    bl rtValueTruthy
+    ldp lr, xzr, [sp], 16
+    ret
+rtNeValue:
     stp lr, x19, [sp, -16]!
     stp x20, xzr, [sp, -16]!
     mov x19, x0
@@ -107,13 +113,14 @@ rtNe:
     str x20, [sp, -16]!
     blr x16
     add sp, sp, 32
-    bl rtValueTruthy
     b rtNeDone
 rtNeEq:
     mov x0, x19
     mov x1, x20
     bl rtEq
     eor x0, x0, 1
+    lsl x0, x0, 1
+    add x0, x0, 2
 rtNeDone:
     ldp x20, xzr, [sp], 16
     ldp lr, x19, [sp], 16

@@ -13,3 +13,12 @@ b = Equal()
 print(a == a, a != a)
 print(b == b, b != b)
 print(1 != 2, 2 != 2)
+
+class Message:
+    func __ne__(self, other):
+        return "different"
+
+m = Message()
+print(m != m)
+if m != m:
+    print("truthy")

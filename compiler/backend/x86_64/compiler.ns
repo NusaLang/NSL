@@ -1691,6 +1691,14 @@ class X86_64Compiler:
         self.cold.append("    jmp " + back)
 
     func genCompareValue(self, e):
+        if e.op == "!=":
+            self.genExpr(e.left)
+            self.emit("push rax")
+            self.genExpr(e.right)
+            self.emit("mov rsi, rax")
+            self.emit("pop rdi")
+            self.emit("call rtNeValue")
+            return None
         falseLabel = self.newLabel()
         endLabel = self.newLabel()
         self.genCond(e, falseLabel)

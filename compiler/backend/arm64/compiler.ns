@@ -1593,6 +1593,14 @@ class Arm64Compiler:
         self.emit("bl " + (BITWISEX[op] if self.exactInts else BITWISE[op]))
 
     func genCompareValue(self, e):
+        if e.op == "!=":
+            self.genExpr(e.left)
+            self.push("x0")
+            self.genExpr(e.right)
+            self.emit("mov x1, x0")
+            self.pop("x0")
+            self.emit("bl rtNeValue")
+            return None
         falseLabel = self.newLabel()
         endLabel = self.newLabel()
         self.genCond(e, falseLabel)

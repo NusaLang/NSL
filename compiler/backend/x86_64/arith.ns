@@ -88,6 +88,12 @@ rtTrInstNo:
     pop r12
     ret
 rtNe:
+    sub rsp, 8
+    call rtNeValue
+    add rsp, 8
+    mov rdi, rax
+    jmp rtValueTruthy
+rtNeValue:
     cmp rdi, 4
     jbe rtNeEq
     test dil, 1
@@ -106,8 +112,6 @@ rtNe:
     push r13
     call rax
     add rsp, 16
-    mov rdi, rax
-    call rtValueTruthy
     pop r13
     pop r12
     ret
@@ -121,6 +125,7 @@ rtNeEq:
     call rtEq
     add rsp, 8
     xor rax, 1
+    lea rax, [rax*2+2]
     ret
 rtEq:
     cmp rdi, 4
