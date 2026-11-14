@@ -1,0 +1,4 @@
+print(abs(-7), abs(0), abs(7))
+print(abs(-2.5), abs(0.0))
+print(abs(-100000000000000000000))
+print(divmod(17, 5), divmod(-17, 5))

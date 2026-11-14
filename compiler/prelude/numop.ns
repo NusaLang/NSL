@@ -14,6 +14,23 @@ TEXT = """func nsRtPowInt(a, e):
     r = nsRtBigPow(pa[0], pa[1], e)
     return nsRtMakeInt(r[0], r[1])
 
+func nsRtAbs(value):
+    kind = nsKind(value)
+    if kind != 0 and kind != 1 and kind != 6:
+        lempar {"pesan": "abs(): butuh angka"}
+    if value < 0:
+        return -value
+    if kind == 1 and value == 0.0:
+        return 0.0
+    return value
+
+func nsRtDivmod(a, b):
+    ka = nsKind(a)
+    kb = nsKind(b)
+    if (ka != 0 and ka != 1 and ka != 6) or (kb != 0 and kb != 1 and kb != 6):
+        lempar {"pesan": "unsupported operation"}
+    return [a // b, a % b]
+
 func nsRtNumOp(op, a, b):
     ka = nsKind(a)
     kb = nsKind(b)
