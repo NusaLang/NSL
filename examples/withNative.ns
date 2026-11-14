@@ -14,6 +14,13 @@ with Resource("ok", False) as item:
     print("using", item.label)
 print(item)
 
+manager = Resource("variable", False)
+with manager as selected:
+    print("using", selected.label)
+
+with [1, 2] as values:
+    print("plain", len(values))
+
 with Resource("ignore", True) as item:
     throw {"pesan": "ignored"}
 print("after suppress")

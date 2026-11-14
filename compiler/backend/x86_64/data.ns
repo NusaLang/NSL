@@ -23,6 +23,14 @@ strDunderRepr: .quad 2
  .quad 8
  .ascii "__repr__"
 .align 8
+strDunderEnter: .quad 2
+ .quad 9
+ .ascii "__enter__"
+.align 8
+strDunderExit: .quad 2
+ .quad 8
+ .ascii "__exit__"
+.align 8
 strDunderGetItem: .quad 2
  .quad 11
  .ascii "__getitem__"

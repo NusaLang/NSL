@@ -1155,21 +1155,16 @@ class Prep:
             while i >= 0:
                 item = s.items[i]
                 manager = item[0]
-                if manager.type != "CALL" or manager.callee.type != "IDENT" or not (manager.callee.name in self.classes):
-                    unsupported("with di luar konstruktor kelas lokal")
-                methods = self.classes[manager.callee.name]["methods"]
-                if not ("__enter__" in methods) or not ("__exit__" in methods):
-                    unsupported("with tanpa __enter__/__exit__")
                 managerName = self.fresh("withManager")
                 enteredName = self.fresh("withValue")
                 errName = self.fresh("withError")
                 normalName = self.fresh("withNormal")
                 if item[1] != None:
                     self.renameCompExpr(body, {item[1]: enteredName})
-                exitError = CallExpr(astModule.MemberExpr(IdentExpr(managerName), "__exit__"), [astModule.NullExpr(), IdentExpr(errName), astModule.NullExpr()])
-                exitNormal = CallExpr(astModule.MemberExpr(IdentExpr(managerName), "__exit__"), [astModule.NullExpr(), astModule.NullExpr(), astModule.NullExpr()])
+                exitError = CallExpr(IdentExpr("nsRtWithExit"), [IdentExpr(managerName), IdentExpr(errName)])
+                exitNormal = CallExpr(IdentExpr("nsRtWithExit"), [IdentExpr(managerName), astModule.NullExpr()])
                 catch = BlockStmt([ExprStmt(AssignExpr(IdentExpr(normalName), "=", astModule.BoolExpr(False))), astModule.IfStmt(astModule.UnaryExpr("not", exitError), ThrowStmt(IdentExpr(errName)), None)])
-                body = BlockStmt([VarStmt(managerName, self.lowerExpr(manager, False)), VarStmt(enteredName, CallExpr(astModule.MemberExpr(IdentExpr(managerName), "__enter__"), [])), VarStmt(normalName, astModule.BoolExpr(True)), TryStmt(body, errName, catch, None), astModule.IfStmt(IdentExpr(normalName), ExprStmt(exitNormal), None)])
+                body = BlockStmt([VarStmt(managerName, self.lowerExpr(manager, False)), VarStmt(enteredName, CallExpr(IdentExpr("nsRtWithEnter"), [IdentExpr(managerName)])), VarStmt(normalName, astModule.BoolExpr(True)), TryStmt(body, errName, catch, None), astModule.IfStmt(IdentExpr(normalName), ExprStmt(exitNormal), None)])
                 i -= 1
             return body
         if t == "IF":

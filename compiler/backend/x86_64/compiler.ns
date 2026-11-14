@@ -2319,6 +2319,17 @@ class X86_64Compiler:
             self.emit("call " + fnLabel(name))
             if nParams > 0 or extra > 0:
                 self.emit("add rsp, " + str(8 * nParams + extra))
+        elif name == "nsRtWithEnter":
+            self.genExpr(args[0])
+            self.emit("mov rdi, rax")
+            self.emit("call rtWithEnter")
+        elif name == "nsRtWithExit":
+            self.genExpr(args[0])
+            self.emit("push rax")
+            self.genExpr(args[1])
+            self.emit("mov rsi, rax")
+            self.emit("pop rdi")
+            self.emit("call rtWithExit")
         elif name == "print" or name == "cetak":
             computed = 0
             for a in args:

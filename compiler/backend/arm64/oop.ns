@@ -191,6 +191,64 @@ rtEnumNameSetCheck:
     str x2, [x0, 8]
     mov x0, x2
     ret
+rtWithEnter:
+    tbnz x0, 0, rtWePlain
+    cmp x0, 4
+    b.ls rtWePlain
+    ldr x1, [x0]
+    cmp x1, 5
+    b.ne rtWePlain
+    stp lr, x19, [sp, -16]!
+    mov x19, x0
+    ldr x1, =strDunderEnter
+    bl rtFindMethodMaybe
+    cbz x0, rtWeMissing
+    mov x16, x0
+    str x19, [sp, -16]!
+    blr x16
+    add sp, sp, 16
+    ldp lr, x19, [sp], 16
+    ret
+rtWeMissing:
+    mov x0, x19
+    ldp lr, x19, [sp], 16
+rtWePlain:
+    ret
+rtWithExit:
+    tbnz x0, 0, rtWxMissingPlain
+    cmp x0, 4
+    b.ls rtWxMissingPlain
+    ldr x2, [x0]
+    cmp x2, 5
+    b.ne rtWxMissingPlain
+    stp lr, x19, [sp, -16]!
+    stp x20, xzr, [sp, -16]!
+    mov x19, x0
+    mov x20, x1
+    ldr x1, =strDunderExit
+    bl rtFindMethodMaybe
+    cbz x0, rtWxMissing
+    mov x16, x0
+    mov x2, 2
+    str x19, [sp, -16]!
+    str x2, [sp, -16]!
+    str x20, [sp, -16]!
+    str x2, [sp, -16]!
+    blr x16
+    add sp, sp, 64
+    bl rtValueTruthy
+    lsl x0, x0, 1
+    add x0, x0, 2
+    b rtWxDone
+rtWxMissing:
+    mov x0, 2
+rtWxDone:
+    ldp x20, xzr, [sp], 16
+    ldp lr, x19, [sp], 16
+    ret
+rtWxMissingPlain:
+    mov x0, 2
+    ret
 rtCallable:
     tbz x0, 0, rtNotCallable
     lsr x0, x0, 1

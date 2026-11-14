@@ -2132,6 +2132,16 @@ class Arm64Compiler:
             self.emit("bl " + fnLabel(name))
             if nParams > 0:
                 self.emit("add sp, sp, " + str(16 * nParams))
+        elif name == "nsRtWithEnter":
+            self.genExpr(args[0])
+            self.emit("bl rtWithEnter")
+        elif name == "nsRtWithExit":
+            self.genExpr(args[0])
+            self.push("x0")
+            self.genExpr(args[1])
+            self.emit("mov x1, x0")
+            self.pop("x0")
+            self.emit("bl rtWithExit")
         elif name == "print" or name == "cetak":
             computed = 0
             for a in args:

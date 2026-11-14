@@ -232,6 +232,65 @@ rtEnumNameSetCheck:
     mov [rdi+8], rdx
     mov rax, rdx
     ret
+rtWithEnter:
+    test dil, 1
+    jnz rtWePlain
+    cmp rdi, 4
+    jbe rtWePlain
+    cmp qword ptr [rdi], 5
+    jne rtWePlain
+    push r12
+    mov r12, rdi
+    lea rsi, [strDunderEnter]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtWeMissing
+    push r12
+    call rax
+    add rsp, 8
+    pop r12
+    ret
+rtWeMissing:
+    mov rax, r12
+    pop r12
+    ret
+rtWePlain:
+    mov rax, rdi
+    ret
+rtWithExit:
+    test dil, 1
+    jnz rtWxMissingPlain
+    cmp rdi, 4
+    jbe rtWxMissingPlain
+    cmp qword ptr [rdi], 5
+    jne rtWxMissingPlain
+    push r12
+    push r13
+    mov r12, rdi
+    mov r13, rsi
+    lea rsi, [strDunderExit]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtWxMissing
+    push r12
+    mov rcx, 2
+    push rcx
+    push r13
+    push rcx
+    call rax
+    add rsp, 32
+    mov rdi, rax
+    call rtValueTruthy
+    lea rax, [rax*2+2]
+    pop r13
+    pop r12
+    ret
+rtWxMissing:
+    pop r13
+    pop r12
+rtWxMissingPlain:
+    mov eax, 2
+    ret
 rtCallable:
     test dil, 1
     jz rtNotCallable
