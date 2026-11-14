@@ -290,7 +290,9 @@ rtCmpSame:
     test dil, 1
     jnz rtCmpEq
     cmp rdi, 4
-    jbe rtCmpEq
+    jbe rtCmpOne
+    cmp qword ptr [rdi], 4
+    je rtCmpOne
     cmp qword ptr [rdi], 6
     jne rtCmpEq
     movsd xmm0, [rdi+8]
@@ -352,10 +354,42 @@ rtCmpFloat:
     ja rtCmpPos
     ret
 rtCmpStruct:
-    call rtEq
+    cmp qword ptr [rdi], 4
+    je rtCmpOne
+    cmp rsp, [stackLimit]
+    jb rtStackOverflow
+    push r12
+    push r13
+    push r14
+    mov r12, rdi
+    mov r13, rsi
+    xor r14d, r14d
+rtCmpListLoop:
+    cmp r14, [r12+8]
+    jae rtCmpListEndLeft
+    cmp r14, [r13+8]
+    jae rtCmpListGreater
+    mov rdi, [r12+24]
+    mov rdi, [rdi+r14*8]
+    mov rsi, [r13+24]
+    mov rsi, [rsi+r14*8]
+    call rtCmp
     test rax, rax
-    jnz rtCmpEq
+    jnz rtCmpListDone
+    inc r14
+    jmp rtCmpListLoop
+rtCmpListEndLeft:
+    xor eax, eax
+    cmp r14, [r13+8]
+    jae rtCmpListDone
+    mov rax, -1
+    jmp rtCmpListDone
+rtCmpListGreater:
     mov rax, 1
+rtCmpListDone:
+    pop r14
+    pop r13
+    pop r12
     ret
 rtToFloat2:
     mov r8, rdi
@@ -825,15 +859,20 @@ rtNegBig:
     jmp rtNumSlow
 rtNegSlow:
     cmp rdi, 4
-    jbe rtNegFloat
+    jbe rtNegBad
     cmp qword ptr [rdi], 7
     je rtNegBig
+    cmp qword ptr [rdi], 6
+    jne rtNegBad
 rtNegFloat:
     call rtToDouble
     mov rax, 0x8000000000000000
     movq xmm1, rax
     xorpd xmm0, xmm1
     jmp rtBoxFloat
+rtNegBad:
+    lea rdi, [strBadOp]
+    jmp rtFail
 rtBitAnd:
     mov rax, rdi
     and rax, rsi
@@ -901,7 +940,7 @@ rtShr:
     mov rcx, rsi
     sar rcx, 1
     cmp rcx, 0
-    jl rtShrSlow
+    jl rtShrNegative
     cmp rcx, 63
     jbe rtShrGo
     mov rcx, 63
@@ -914,6 +953,9 @@ rtShrGo:
 rtShrSlow:
     mov r10, 8
     jmp rtBitSlow
+rtShrNegative:
+    lea rdi, [strBadBitwise]
+    jmp rtFail
 rtBitSlow:
     mov r8, rdi
     mov r9, rsi

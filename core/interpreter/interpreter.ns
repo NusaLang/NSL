@@ -1514,7 +1514,38 @@ class Interpreter:
             return self.instanceToList(value)
         return nusaList(value)
 
+    func listCompare(self, leftVal, rightVal, op, depth):
+        if depth >= 64:
+            rtError("comparison nesting too deep")
+        i = 0
+        while i < len(leftVal) and i < len(rightVal):
+            a = leftVal[i]
+            b = rightVal[i]
+            if not ((tipe(a) == "larik" or tipe(a) == "peta") and tipe(a) == tipe(b) and id(a) == id(b)):
+                bothLists = tipe(a) == "larik" and tipe(b) == "larik"
+                equal = self.listCompare(a, b, "==", depth + 1) if bothLists else self.binaryValue("==", a, b)
+                if not equal:
+                    if op == "==":
+                        return False
+                    if op == "!=":
+                        return True
+                    return self.listCompare(a, b, op, depth + 1) if bothLists else self.binaryValue(op, a, b)
+            i += 1
+        if op == "==":
+            return len(leftVal) == len(rightVal)
+        if op == "!=":
+            return len(leftVal) != len(rightVal)
+        if op == "<":
+            return len(leftVal) < len(rightVal)
+        if op == "<=":
+            return len(leftVal) <= len(rightVal)
+        if op == ">":
+            return len(leftVal) > len(rightVal)
+        return len(leftVal) >= len(rightVal)
+
     func binaryValue(self, op, leftVal, rightVal):
+        if tipe(leftVal) == "larik" and tipe(rightVal) == "larik" and (op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">="):
+            return self.listCompare(leftVal, rightVal, op, 0)
         # plain host numbers are the common case: comparisons need no care, and
         # sums, differences and products of whole numbers stay exact below 2^53
         if tipe(leftVal) == "angka" and tipe(rightVal) == "angka":
@@ -1565,25 +1596,26 @@ class Interpreter:
         if op == "+":
             return leftVal + rightVal
         elif op == "-":
-            return leftVal - rightVal
+            rtError("unsupported operation")
         elif op == "*":
-            if (tipe(leftVal) == "teks" or tipe(leftVal) == "larik") and tipe(rightVal) == "angka":
-                return leftVal * rightVal
-            return leftVal * rightVal
+            collection = leftVal
+            count = rightVal
+            if numKind(leftVal) == 0:
+                collection = rightVal
+                count = leftVal
+            if (tipe(collection) == "teks" or tipe(collection) == "larik") and numKind(count) == 0:
+                if len(collection) > 0 and count > 10000000 // len(collection):
+                    rtError("out of memory")
+                return collection * count
+            rtError("unsupported operation")
         elif op == "/":
-            if rightVal == 0:
-                rtError("division by zero")
-            return leftVal / rightVal
+            rtError("unsupported operation")
         elif op == "//":
-            if rightVal == 0:
-                rtError("division by zero")
-            return leftVal // rightVal
+            rtError("unsupported operation")
         elif op == "%":
-            if rightVal == 0:
-                rtError("division by zero")
-            return leftVal % rightVal
+            rtError("unsupported operation")
         elif op == "**":
-            return leftVal ** rightVal
+            rtError("unsupported operation")
         elif op == "==":
             return leftVal == rightVal
         elif op == "!=":
@@ -1597,15 +1629,15 @@ class Interpreter:
         elif op == ">=":
             return leftVal >= rightVal
         elif op == "&":
-            return leftVal & rightVal
+            rtError("unsupported operation")
         elif op == "|":
-            return leftVal | rightVal
+            rtError("unsupported operation")
         elif op == "^":
-            return leftVal ^ rightVal
+            rtError("unsupported operation")
         elif op == "<<":
-            return leftVal << rightVal
+            rtError("unsupported operation")
         elif op == ">>":
-            return leftVal >> rightVal
+            rtError("unsupported operation")
         elif op == "in":
             if isRange(rightVal):
                 rightVal = nusaList(rightVal)
@@ -1640,4 +1672,3 @@ class Interpreter:
                 items.append(d)
             return interp.callValue(bound, items, {})
         return callback
-

@@ -1,0 +1,77 @@
+# Mixed operand regression for native and interpreter.
+values = [0, 1, -1, 2.5, "a", [1], [2], [], {}, None, True, False, 64]
+for i in range(len(values)):
+    for j in range(len(values)):
+        try:
+            result = values[i] + values[j]
+            print(0, i, j, result)
+        catch e:
+            print(0, i, j, "error")
+        try:
+            result = values[i] - values[j]
+            print(1, i, j, result)
+        catch e:
+            print(1, i, j, "error")
+        try:
+            result = values[i] * values[j]
+            print(2, i, j, result)
+        catch e:
+            print(2, i, j, "error")
+        try:
+            result = values[i] / values[j]
+            print(3, i, j, result)
+        catch e:
+            print(3, i, j, "error")
+        try:
+            result = values[i] // values[j]
+            print(4, i, j, result)
+        catch e:
+            print(4, i, j, "error")
+        try:
+            result = values[i] % values[j]
+            print(5, i, j, result)
+        catch e:
+            print(5, i, j, "error")
+        try:
+            result = values[i] < values[j]
+            print(6, i, j, result)
+        catch e:
+            print(6, i, j, "error")
+        try:
+            result = values[i] == values[j]
+            print(7, i, j, result)
+        catch e:
+            print(7, i, j, "error")
+        try:
+            result = values[i] & values[j]
+            print(8, i, j, result)
+        catch e:
+            print(8, i, j, "error")
+        try:
+            result = values[i] | values[j]
+            print(9, i, j, result)
+        catch e:
+            print(9, i, j, "error")
+        try:
+            result = values[i] ^ values[j]
+            print(10, i, j, result)
+        catch e:
+            print(10, i, j, "error")
+        try:
+            result = values[i] << values[j]
+            print(11, i, j, result)
+        catch e:
+            print(11, i, j, "error")
+        try:
+            result = values[i] >> values[j]
+            print(12, i, j, result)
+        catch e:
+            print(12, i, j, "error")
+a = []
+b = []
+a.append(a)
+b.append(b)
+try:
+    print(a < b)
+catch e:
+    print("cyclic comparison error")

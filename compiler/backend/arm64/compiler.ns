@@ -1126,12 +1126,12 @@ class Arm64Compiler:
                     self.emit("mov x0, x1")
                     self.emit("mov x1, x2")
                     compactOp = "<" if e.op == ">" else "<="
-                self.emit("bl rtCmp")
+                self.emit("bl " + ("rtEq" if e.op == "==" or e.op == "!=" else "rtCmp"))
                 if e.op != "==" and e.op != "!=":
                     self.emit("cmp x0, 3")
                     self.emit("b.eq rtCmpTypeError")
                 self.emit("cmp x0, 0")
-                self.emit(JUMPS[compactOp] + " " + falseLabel)
+                self.emit(("b.eq" if e.op == "==" else "b.ne" if e.op == "!=" else JUMPS[compactOp]) + " " + falseLabel)
                 return None
             back = self.newLabel()
             self.emit("and x2, x0, x1")
@@ -1147,12 +1147,12 @@ class Arm64Compiler:
                 self.cold.append("    mov x0, x1")
                 self.cold.append("    mov x1, x2")
                 jumpOp = "<" if e.op == ">" else "<="
-            self.cold.append("    bl rtCmp")
+            self.cold.append("    bl " + ("rtEq" if e.op == "==" or e.op == "!=" else "rtCmp"))
             if e.op != "==" and e.op != "!=":
                 self.cold.append("    cmp x0, 3")
                 self.cold.append("    b.eq rtCmpTypeError")
             self.cold.append("    cmp x0, 0")
-            self.cold.append("    " + JUMPS[jumpOp] + " " + falseLabel)
+            self.cold.append("    " + ("b.eq" if e.op == "==" else "b.ne" if e.op == "!=" else JUMPS[jumpOp]) + " " + falseLabel)
             self.cold.append("    b " + back)
         elif e.type == "BINARY" and (e.op == "and" or e.op == "&&"):
             self.genCond(e.left, falseLabel)

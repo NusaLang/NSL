@@ -18,3 +18,9 @@ try:
     print(items[5])
 catch e:
     print("caught an index error:", len(e.pesan) > 0)
+
+for x in ["a", None, [1], {}]:
+    try:
+        print(-x)
+    catch e:
+        print("caught unary type error")

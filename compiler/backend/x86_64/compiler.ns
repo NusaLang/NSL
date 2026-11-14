@@ -1120,12 +1120,12 @@ class X86_64Compiler:
                 else:
                     self.emit("mov rdi, rax")
                     self.emit("mov rsi, rcx")
-                self.emit("call rtCmp")
+                self.emit("call " + ("rtEq" if e.op == "==" or e.op == "!=" else "rtCmp"))
                 if e.op != "==" and e.op != "!=":
                     self.emit("cmp rax, 3")
                     self.emit("je rtCmpTypeError")
                 self.emit("cmp rax, 0")
-                self.emit(JUMPS[compactOp] + " " + falseLabel)
+                self.emit(("je" if e.op == "==" else "jne" if e.op == "!=" else JUMPS[compactOp]) + " " + falseLabel)
                 return None
             cold = self.newLabel()
             back = self.newLabel()
@@ -1151,12 +1151,12 @@ class X86_64Compiler:
             else:
                 self.cold.append("    mov rdi, rax")
                 self.cold.append("    mov rsi, rcx")
-            self.cold.append("    call rtCmp")
+            self.cold.append("    call " + ("rtEq" if e.op == "==" or e.op == "!=" else "rtCmp"))
             if e.op != "==" and e.op != "!=":
                 self.cold.append("    cmp rax, 3")
                 self.cold.append("    je rtCmpTypeError")
             self.cold.append("    cmp rax, 0")
-            self.cold.append("    " + JUMPS[jumpOp] + " " + falseLabel)
+            self.cold.append("    " + ("je" if e.op == "==" else "jne" if e.op == "!=" else JUMPS[jumpOp]) + " " + falseLabel)
             self.cold.append("    jmp " + back)
         elif e.type == "BINARY" and (e.op == "and" or e.op == "&&"):
             self.genCond(e.left, falseLabel)
@@ -1639,6 +1639,8 @@ class X86_64Compiler:
             self.emit("xor rax, rcx")
             self.emit("or rax, 1")
         elif op == "<<" and self.exactInts:
+            self.emit("cmp rcx, 1")
+            self.emit("jl " + cold)
             self.emit("sar rax, 1")
             self.emit("sar rcx, 1")
             self.emit("shl rax, cl")
@@ -1661,6 +1663,10 @@ class X86_64Compiler:
             self.emit("ja " + cold)
             self.emit("lea rax, [rdx*2+1]")
         else:
+            self.emit("cmp rcx, 1")
+            self.emit("jl " + cold)
+            self.emit("cmp rcx, 127")
+            self.emit("ja " + cold)
             self.emit("sar rax, 1")
             self.emit("sar rcx, 1")
             self.emit("sar rax, cl")

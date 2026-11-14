@@ -288,8 +288,10 @@ rtCmpLen:
 rtCmpSame:
     tbnz x0, 0, rtCmpEq
     cmp x0, 4
-    b.ls rtCmpEq
+    b.ls rtCmpOne
     ldr x2, [x0]
+    cmp x2, 4
+    b.eq rtCmpOne
     cmp x2, 6
     b.ne rtCmpEq
     ldr d0, [x0, 8]
@@ -345,11 +347,45 @@ rtCmpFloat:
     mov x0, 0
     ret
 rtCmpStruct:
-    stp lr, xzr, [sp, -16]!
-    bl rtEq
-    ldp lr, xzr, [sp], 16
-    cbnz x0, rtCmpEq
+    cmp x2, 4
+    b.eq rtCmpOne
+    ldr x16, =stackLimit
+    ldr x16, [x16]
+    mov x17, sp
+    cmp x17, x16
+    b.lo rtStackOverflow
+    stp lr, x19, [sp, -16]!
+    stp x20, x21, [sp, -16]!
+    mov x19, x0
+    mov x20, x1
+    mov x21, 0
+rtCmpListLoop:
+    ldr x2, [x19, 8]
+    cmp x21, x2
+    b.hs rtCmpListEndLeft
+    ldr x2, [x20, 8]
+    cmp x21, x2
+    b.hs rtCmpListGreater
+    ldr x0, [x19, 24]
+    ldr x0, [x0, x21, lsl 3]
+    ldr x1, [x20, 24]
+    ldr x1, [x1, x21, lsl 3]
+    bl rtCmp
+    cbnz x0, rtCmpListDone
+    add x21, x21, 1
+    b rtCmpListLoop
+rtCmpListEndLeft:
+    mov x0, 0
+    ldr x2, [x20, 8]
+    cmp x21, x2
+    b.hs rtCmpListDone
+    mov x0, -1
+    b rtCmpListDone
+rtCmpListGreater:
     mov x0, 1
+rtCmpListDone:
+    ldp x20, x21, [sp], 16
+    ldp lr, x19, [sp], 16
     ret
 rtToFloat2:
     stp lr, x19, [sp, -16]!
@@ -793,10 +829,12 @@ rtNegBig:
     b rtNumSlow
 rtNegSlow:
     cmp x0, 4
-    b.ls rtNegFloat
+    b.ls rtNegBad
     ldr x3, [x0]
     cmp x3, 7
     b.eq rtNegBig
+    cmp x3, 6
+    b.ne rtNegBad
 rtNegFloat:
     stp lr, xzr, [sp, -16]!
     bl rtToDouble
@@ -804,6 +842,9 @@ rtNegFloat:
     bl rtBoxFloat
     ldp lr, xzr, [sp], 16
     ret
+rtNegBad:
+    ldr x0, =strBadOp
+    b rtFail
 rtBitAnd:
     and x2, x0, x1
     tbz x2, 0, rtBitAndSlow
@@ -854,7 +895,7 @@ rtShr:
     tbz x2, 0, rtShrSlow
     asr x3, x1, 1
     cmp x3, 0
-    b.lt rtShrSlow
+    b.lt rtShrNegative
     mov x4, 63
     cmp x3, x4
     csel x3, x3, x4, ls
@@ -866,6 +907,9 @@ rtShr:
 rtShrSlow:
     mov x2, 8
     b rtBitSlow
+rtShrNegative:
+    ldr x0, =strBadBitwise
+    b rtFail
 rtBitSlow:
     tbnz x0, 0, rtBsA
     cmp x0, 4
