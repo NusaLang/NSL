@@ -375,44 +375,38 @@ class Prep:
         if callee.type != "IDENT" or not (callee.name in self.funcSigs) or (self.outerLocals != None and callee.name in self.outerLocals) or len(call.kwNames) > 0:
             unsupported("argumen *spread")
         signature = self.funcSigs[callee.name]
-        if len(signature[1]) > 0 or len(call.args) == 0 or call.args[len(call.args) - 1].type != "SPREAD" or call.args[len(call.args) - 1].isKw:
-            unsupported("argumen *spread")
-        required = len(signature[0]) - len(call.args) + 1
-        if required < 0 and not (callee.name in self.funcRests):
+        if len(signature[1]) > 0:
             unsupported("argumen *spread")
         params = []
         values = []
-        forwarded = []
-        i = 0
-        while i < len(call.args) - 1:
-            if call.args[i].type == "SPREAD":
+        listName = self.fresh("spreadList")
+        bodyStmts = [VarStmt(listName, astModule.ListExpr([]))]
+        for arg in call.args:
+            if arg.type == "SPREAD" and arg.isKw:
                 unsupported("argumen *spread")
             name = self.fresh("spreadArg")
             params.append(name)
-            values.append(call.args[i])
-            forwarded.append(IdentExpr(name))
-            i += 1
-        spreadName = self.fresh("spreadInput")
-        listName = self.fresh("spreadList")
-        params.append(spreadName)
-        values.append(call.args[len(call.args) - 1].value)
-        if callee.name in self.funcRests:
-            fixed = self.funcRests[callee.name]
-            joined = CallExpr(IdentExpr("nsRtJoinArgs"), [astModule.ListExpr(forwarded), IdentExpr(spreadName)])
-            packed = []
-            for j in range(fixed):
-                packed.append(IndexExpr(IdentExpr(listName), NumberExpr(j, False)))
-            packed.append(astModule.SliceExpr(IdentExpr(listName), NumberExpr(fixed, False), None))
-            inner = CallExpr(IdentExpr(callee.name), packed)
-            inner.restPacked = True
-            tooFew = astModule.BinaryExpr("<", CallExpr(IdentExpr("len"), [IdentExpr(listName)]), NumberExpr(fixed, False))
-            body = BlockStmt([VarStmt(listName, joined), astModule.IfStmt(tooFew, ThrowStmt(astModule.MapExpr(["pesan"], [StringExpr("argument count mismatch")])), None), astModule.ReturnStmt(inner)])
-            return CallExpr(astModule.LambdaExpr(params, body), values)
-        for j in range(required):
+            values.append(arg.value if arg.type == "SPREAD" else arg)
+            if arg.type == "SPREAD":
+                joined = CallExpr(IdentExpr("nsRtJoinArgs"), [IdentExpr(listName), IdentExpr(name)])
+                bodyStmts.append(ExprStmt(AssignExpr(IdentExpr(listName), "=", joined)))
+            else:
+                bodyStmts.append(ExprStmt(CallExpr(IdentExpr("push"), [IdentExpr(listName), IdentExpr(name)])))
+        rest = callee.name in self.funcRests
+        fixed = self.funcRests[callee.name] if rest else len(signature[0])
+        countOp = "<" if rest else "!="
+        wrong = astModule.BinaryExpr(countOp, CallExpr(IdentExpr("len"), [IdentExpr(listName)]), NumberExpr(fixed, False))
+        bodyStmts.append(astModule.IfStmt(wrong, ThrowStmt(astModule.MapExpr(["pesan"], [StringExpr("argument count mismatch")])), None))
+        forwarded = []
+        for j in range(fixed):
             forwarded.append(IndexExpr(IdentExpr(listName), NumberExpr(j, False)))
-        wrong = astModule.BinaryExpr("!=", CallExpr(IdentExpr("len"), [IdentExpr(listName)]), NumberExpr(required, False))
-        body = BlockStmt([VarStmt(listName, CallExpr(IdentExpr("nsRtList"), [IdentExpr(spreadName)])), astModule.IfStmt(wrong, ThrowStmt(astModule.MapExpr(["pesan"], [StringExpr("argument count mismatch")])), None), astModule.ReturnStmt(CallExpr(IdentExpr(callee.name), forwarded))])
-        return CallExpr(astModule.LambdaExpr(params, body), values)
+        if rest:
+            forwarded.append(astModule.SliceExpr(IdentExpr(listName), NumberExpr(fixed, False), None))
+        inner = CallExpr(IdentExpr(callee.name), forwarded)
+        if rest:
+            inner.restPacked = True
+        bodyStmts.append(astModule.ReturnStmt(inner))
+        return CallExpr(astModule.LambdaExpr(params, BlockStmt(bodyStmts)), values)
 
     func lowerKeywordCollector(self, call):
         value = astModule.MapExpr([], [])

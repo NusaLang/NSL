@@ -13,4 +13,12 @@ func total(*numbers):
         result += n
     return result
 
-print(total(*values), total(1, *values))
+more = [4, 5]
+print(total(*values), total(1, *values), total(*values, 1, *more))
+
+func pair(left, right):
+    return [left, right]
+
+left = [8]
+right = [9]
+print(pair(*left, *right))
