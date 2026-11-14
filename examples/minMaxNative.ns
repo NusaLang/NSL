@@ -15,3 +15,15 @@ class Counter:
         return self.value
 
 print(min(Counter()), max(Counter()))
+
+class Order:
+    func __init__(self, value):
+        self.value = value
+    func __lt__(self, other):
+        return self.value < other.value
+    func __gt__(self, other):
+        return self.value > other.value
+
+low = Order(2)
+high = Order(3)
+print(min([high, low]).value, max(low, high).value)

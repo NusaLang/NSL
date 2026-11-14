@@ -343,12 +343,12 @@ class Interpreter:
         g.define("abs", nusaAbs)
         func minBuiltin(first, *rest):
             if len(rest) == 0:
-                return nusaMin(self.toList(first))
-            return nusaMin(first, *rest)
+                return self.bestItem(self.toList(first), False)
+            return self.bestItem([first] + rest, False)
         func maxBuiltin(first, *rest):
             if len(rest) == 0:
-                return nusaMax(self.toList(first))
-            return nusaMax(first, *rest)
+                return self.bestItem(self.toList(first), True)
+            return self.bestItem([first] + rest, True)
         g.define("min", minBuiltin)
         g.define("max", maxBuiltin)
         g.define("round", nusaRound)
@@ -1587,6 +1587,18 @@ class Interpreter:
         if isInstance(value):
             return self.instanceToList(value)
         return nusaList(value)
+
+    func bestItem(self, items, maximum):
+        if len(items) == 0:
+            rtError("max() arg is an empty sequence" if maximum else "min() arg is an empty sequence")
+        best = items[0]
+        op = ">" if maximum else "<"
+        for item in items:
+            handled = self.instanceBinary(op, item, best)
+            better = self.isTruthy(handled[1]) if handled[0] else (collectionsPart.nusaCompareItems(item, best) > 0 if maximum else collectionsPart.nusaCompareItems(item, best) < 0)
+            if better:
+                best = item
+        return best
 
     func listCompare(self, leftVal, rightVal, op, depth):
         if depth >= 64:
