@@ -1,6 +1,6 @@
 OOP_RUNTIME = """rtNewClass:
     push rdi
-    mov rdi, 32
+    mov rdi, 40
     call rtAlloc
     mov qword ptr [rax], 7
     pop rdx
@@ -15,14 +15,30 @@ OOP_RUNTIME = """rtNewClass:
     mov rdx, rax
     pop rax
     mov [rax+16], rdx
+    push rax
+    call rtMapNew
+    mov rdx, rax
+    pop rax
+    mov [rax+32], rdx
     ret
 rtNewInst:
     push rdi
+    push rsi
     mov rdi, rsi
     call rtAlloc
+    pop rcx
     pop rdx
     mov qword ptr [rax], 5
     mov [rax+8], rdx
+    lea r8, [rax+16]
+    lea r9, [rax+rcx]
+rtNewInstFields:
+    cmp r8, r9
+    jae rtNewInstDone
+    mov qword ptr [r8], 6
+    add r8, 8
+    jmp rtNewInstFields
+rtNewInstDone:
     ret
 rtFieldGet:
     test dil, 1
@@ -33,13 +49,18 @@ rtFieldGet:
     jne rtFgMapFallback
     push r12
     push r13
+    push r14
     mov r12, rdi
     mov r13, rdx
+    mov r14, rsi
     mov rax, [r12+8]
     cmp rax, [r13]
     jne rtFgSlow
     mov rdx, [r13+8]
     mov rax, [r12+rdx]
+    cmp rax, 6
+    je rtFgMiss
+    pop r14
     pop r13
     pop r12
     ret
@@ -53,11 +74,17 @@ rtFgSlow:
     mov [r13], rcx
     mov [r13+8], rax
     mov rax, [r12+rax]
+    cmp rax, 6
+    je rtFgMiss
+    pop r14
     pop r13
     pop r12
     ret
 rtFgMiss:
-    xor rax, rax
+    mov rdi, [r12+8]
+    mov rsi, r14
+    call rtClassAttrGet
+    pop r14
     pop r13
     pop r12
     ret
@@ -66,12 +93,35 @@ rtFgMapFallback:
     jnz rtFgNull
     cmp rdi, 4
     jbe rtFgNull
+    cmp qword ptr [rdi], 7
+    je rtClassAttrGet
     cmp qword ptr [rdi], 4
     jne rtFgNull
     call rtMapGet
     ret
 rtFgNull:
     xor eax, eax
+    ret
+rtClassAttrGet:
+    push r12
+    push r13
+    mov r12, rdi
+    mov r13, rsi
+rtCagLoop:
+    test r12, r12
+    jz rtCagMissing
+    mov rdi, [r12+32]
+    mov rsi, r13
+    call rtMapGet
+    test rax, rax
+    jnz rtCagDone
+    mov r12, [r12+24]
+    jmp rtCagLoop
+rtCagMissing:
+    xor eax, eax
+rtCagDone:
+    pop r13
+    pop r12
     ret
 rtFieldSet:
     test dil, 1
@@ -122,8 +172,14 @@ rtFsMapFallback:
     jnz rtFsMiss
     cmp rdi, 4
     jbe rtFsMiss
+    cmp qword ptr [rdi], 7
+    je rtFsClass
     cmp qword ptr [rdi], 4
     jne rtFsMiss
+    call rtMapSet
+    ret
+rtFsClass:
+    mov rdi, [rdi+32]
     call rtMapSet
     ret
 rtCallable:

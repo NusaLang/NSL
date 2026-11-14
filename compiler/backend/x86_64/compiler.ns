@@ -1531,6 +1531,13 @@ class X86_64Compiler:
             self.emit("mov rdi, " + self.addr("class" + c.baseClass, False))
         self.emit("call rtNewClass")
         self.emit("mov " + clsLoc + ", rax")
+        for attr in c.attrs:
+            self.genExpr(attr[1])
+            self.emit("mov rdx, rax")
+            self.emit("mov rdi, " + clsLoc)
+            self.emit("mov rdi, [rdi+32]")
+            self.emit("lea rsi, [" + self.internString(attr[0]) + "]")
+            self.emit("call rtMapSet")
         for m in c.methods:
             self.emit("mov rdi, " + clsLoc)
             self.emit("mov rdi, [rdi+8]")

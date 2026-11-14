@@ -954,8 +954,10 @@ class Prep:
         if t == "FUNC":
             return self.lowerFunc(s, False)
         if t == "CLASS":
-            if len(s.attrs) > 0:
-                unsupported("atribut kelas")
+            k = 0
+            for attr in s.attrs:
+                s.attrs[k] = [attr[0], self.lowerExpr(attr[1], False)]
+                k += 1
             for m in s.methods:
                 if hasattr(m, "kind") and m.kind != "":
                     unsupported("metode static/class/property")

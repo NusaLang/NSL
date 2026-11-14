@@ -1,0 +1,16 @@
+class Base:
+    name = "base"
+    count = 2
+
+class Child(Base):
+    value = 5
+
+print(Base.name, Base.count, Child.name, Child.value)
+print(Child().name)
+Base.count = 7
+print(Base.count, Child.count)
+Child.count = 9
+print(Base.count, Child.count, Child().count)
+item = Child()
+item.count = None
+print(item.count, Child.count)

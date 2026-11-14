@@ -1525,6 +1525,13 @@ class Arm64Compiler:
             self.varLoad("class" + c.baseClass, "x0")
         self.emit("bl rtNewClass")
         self.varStore(clsName, "x0")
+        for attr in c.attrs:
+            self.genExpr(attr[1])
+            self.emit("mov x2, x0")
+            self.varLoad(clsName, "x0")
+            self.emit("ldr x0, [x0, 32]")
+            self.emit("ldr x1, =" + self.internString(attr[0]))
+            self.emit("bl rtMapSet")
         for m in c.methods:
             self.varLoad(clsName, "x0")
             self.emit("ldr x0, [x0, 8]")
