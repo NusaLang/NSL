@@ -13,6 +13,8 @@ NusaCache="${NusaCache:-$NUSA_CACHE}"
 NusaHome="$DIR"
 export NusaHome
 export NUSA_HOME="$DIR" # the bootstrap engine reads this spelling
+# the interpreter recurses on the host stack for nested data; give it room instead of the 8 MiB default
+ulimit -s 262144 2>/dev/null || ulimit -s "$(ulimit -Hs)" 2>/dev/null || true
 
 runInterp() {
     if [ -n "$whyOnly" ]; then
