@@ -34,11 +34,12 @@ rtEq:
     cmp rsi, 4
     jbe rtEqNo
     mov rax, [rdi]
+    mov rdx, [rsi]
     cmp rax, 7
-    je rtEqNum
-    cmp qword ptr [rsi], 7
-    je rtEqNum
-    cmp rax, [rsi]
+    je rtEqBigL
+    cmp rdx, 7
+    je rtEqBigR
+    cmp rax, rdx
     jne rtEqNo
     cmp rax, 6
     je rtEqFloat
@@ -105,6 +106,16 @@ rtEqMixTag:
     jp rtEqNo
     sete al
     movzx eax, al
+    ret
+rtEqBigL:
+    cmp rdx, 7
+    je rtEqNum
+rtEqBigR:
+    cmp rax, 6
+    je rtEqNum
+    cmp rdx, 6
+    je rtEqNum
+    xor eax, eax
     ret
 rtEqNum:
     call rtNumCmp
@@ -1074,7 +1085,7 @@ rtInt:
     test dil, 1
     jnz rtIntSelf
     cmp rdi, 4
-    jbe rtIntSelf
+    jbe rtIntBad
     mov rax, [rdi]
     cmp rax, 7
     je rtIntSelf
@@ -1082,6 +1093,9 @@ rtInt:
     je rtIntFloat
     cmp rax, 2
     je rtIntParse
+rtIntBad:
+    lea rdi, [strBadOp]
+    jmp rtFail
 rtIntSelf:
     mov rax, rdi
     ret
@@ -1171,14 +1185,47 @@ rtFloat:
     test dil, 1
     jnz rtFloatNum
     cmp rdi, 4
-    jbe rtFloatNum
+    jbe rtFloatBad
     mov rax, [rdi]
     cmp rax, 7
     je rtFloatBig
+    cmp rax, 6
+    je rtFloatNum
     cmp rax, 2
-    jne rtFloatNum
+    jne rtFloatBad
+    push rdi
+    push rdi
+    call fnnsRtFloatKind
+    add rsp, 8
+    pop rdi
+    cmp rax, 3
+    je rtFloatText
+    cmp rax, 5
+    je rtFloatInf
+    cmp rax, 7
+    je rtFloatNegInf
+    cmp rax, 9
+    je rtFloatNan
+    lea rdi, [strBadNum]
+    jmp rtFail
+rtFloatText:
     call rtStrToDouble
     jmp rtBoxFloat
+rtFloatInf:
+    mov rax, 0x7FF0000000000000
+    movq xmm0, rax
+    jmp rtBoxFloat
+rtFloatNegInf:
+    mov rax, 0xFFF0000000000000
+    movq xmm0, rax
+    jmp rtBoxFloat
+rtFloatNan:
+    mov rax, 0x7FF8000000000000
+    movq xmm0, rax
+    jmp rtBoxFloat
+rtFloatBad:
+    lea rdi, [strBadOp]
+    jmp rtFail
 rtFloatBig:
     push rdi
     call fnnsRtToFloat

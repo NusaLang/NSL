@@ -163,6 +163,26 @@ directoryOf = resolverModule.directoryOf
 scriptDirectory = resolverModule.scriptDirectory
 
 
+func splitText(target, sep):
+    if str(tipe(sep)) != "teks":
+        rtError("unsupported operation")
+    return target.split(sep)
+
+
+func nusaChr(x):
+    if numKind(x) != 0 or x < 0 or x > 1114111:
+        rtError("chr(): out of range")
+    return chr(x)
+
+
+func affixText(target, p, atStart):
+    if str(tipe(p)) != "teks":
+        rtError("unsupported operation")
+    if atStart:
+        return target.startswith(p)
+    return target.endswith(p)
+
+
 class Interpreter:
     func __init__(self):
         self.builtinScope = Scope(None)
@@ -292,7 +312,7 @@ class Interpreter:
         g.define("float", nusaFloat)
         g.define("ke_angka", nusaFloat)
         g.define("ord", ord)
-        g.define("chr", chr)
+        g.define("chr", nusaChr)
         g.define("type", type)
         g.define("tipe", tipe)
         g.define("range", makeLazyRange)
@@ -1126,7 +1146,20 @@ class Interpreter:
             return self.evalAssign(expr, env)
         return None
 
+    func sliceBound(self, v):
+        if v == None:
+            return None
+        k = numKind(v)
+        if k == 0:
+            return v
+        if k == 3:
+            return v.sign * (2 ** 62)
+        rtError("slice indices must be integers")
+
     func sliceValue(self, target, s, e, step):
+        s = self.sliceBound(s)
+        e = self.sliceBound(e)
+        step = self.sliceBound(step)
         if step == None:
             if s == None and e == None:
                 return target[0:len(target)]
@@ -1383,9 +1416,9 @@ class Interpreter:
         elif name == "isalnum":
             return lambda: target.isalnum()
         elif name == "startswith":
-            return lambda p: target.startswith(p)
+            return lambda p: affixText(target, p, True)
         elif name == "endswith":
-            return lambda p: target.endswith(p)
+            return lambda p: affixText(target, p, False)
         elif name == "find":
             return makeStrFind(target)
         elif name == "join":
@@ -1401,7 +1434,7 @@ class Interpreter:
         elif name == "upper":
             return lambda: target.upper()
         elif name == "split":
-            return lambda sep: target.split(sep)
+            return lambda sep: splitText(target, sep)
         elif name == "replace":
             return lambda old, new: replaceText(target, old, new)
         elif name == "count":

@@ -61,6 +61,56 @@ func nsRtBigStr(v):
 func nsRtBigLit(text):
     return nsRtMakeInt(1, nsRtMagFromStr(text))
 
+func nsRtFloatKind(text):
+    t = text
+    i = 0
+    n = len(t)
+    while i < n and (t[i] == " " or t[i] == "\\t" or t[i] == "\\n" or t[i] == "\\r"):
+        i += 1
+    while n > i and (t[n - 1] == " " or t[n - 1] == "\\t" or t[n - 1] == "\\n" or t[n - 1] == "\\r"):
+        n -= 1
+    neg = False
+    if i < n and (t[i] == "-" or t[i] == "+"):
+        neg = t[i] == "-"
+        i += 1
+    low = t[i:n].lower()
+    if low == "inf" or low == "infinity":
+        if neg:
+            return 3
+        return 2
+    if low == "nan":
+        return 4
+    m = len(low)
+    j = 0
+    digits = 0
+    dots = 0
+    while j < m:
+        c = ord(low[j])
+        if c == 46:
+            dots += 1
+        elif c >= 48 and c <= 57:
+            digits += 1
+        else:
+            break
+        j += 1
+    if dots > 1 or digits == 0:
+        return 0
+    if j == m:
+        return 1
+    if ord(low[j]) != 101:
+        return 0
+    j += 1
+    if j < m and (ord(low[j]) == 43 or ord(low[j]) == 45):
+        j += 1
+    if j == m:
+        return 0
+    while j < m:
+        c = ord(low[j])
+        if c < 48 or c > 57:
+            return 0
+        j += 1
+    return 1
+
 func nsRtIntFromText(text):
     t = text
     i = 0

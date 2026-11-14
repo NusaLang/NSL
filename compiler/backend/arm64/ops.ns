@@ -103,12 +103,12 @@ rtIn:
     b.eq rtInArr
     cmp x2, 2
     b.ne rtInNo
-    tbnz x19, 0, rtInNo
+    tbnz x19, 0, rtInBad
     cmp x19, 4
-    b.ls rtInNo
+    b.ls rtInBad
     ldr x3, [x19]
     cmp x3, 2
-    b.ne rtInNo
+    b.ne rtInBad
     ldr x4, [x19, 8]
     ldr x5, [x20, 8]
     subs x5, x5, x4
@@ -156,6 +156,9 @@ rtInArrLoop:
 rtInYes:
     mov x0, 4
     b rtInDone
+rtInBad:
+    ldr x0, =strBadOp
+    b rtFail
 rtInNo:
     mov x0, 2
 rtInDone:
@@ -221,6 +224,8 @@ rtChrBad:
 rtChr:
     tbz x0, 0, rtChrBad
     asr x1, x0, 1
+    cmp x1, 127
+    b.hi rtChrBad
     stp lr, x1, [sp, -16]!
     mov x0, 24
     bl rtAlloc
@@ -296,13 +301,43 @@ rtSlice:
     mov x20, x1
     mov x21, x2
     cmp x19, 4
-    b.ls rtSlEmpty
-    tbnz x19, 0, rtSlEmpty
+    b.ls rtSlBad
+    tbnz x19, 0, rtSlBad
     ldr x22, [x19]
     cmp x22, 2
-    b.eq rtSlOk
+    b.eq rtSlGo
     cmp x22, 3
-    b.ne rtSlEmpty
+    b.ne rtSlBad
+rtSlGo:
+    mov x0, x20
+    bl rtSlBound
+    mov x20, x0
+    mov x0, x21
+    bl rtSlBound
+    mov x21, x0
+    b rtSlOk
+rtSlBad:
+    ldr x0, =strBadOp
+    b rtFail
+rtSlBound:
+    cbz x0, rtSlBoundOk
+    tbnz x0, 0, rtSlBoundOk
+    cmp x0, 4
+    b.ls rtSlBad
+    ldr x1, [x0]
+    cmp x1, 7
+    b.ne rtSlBad
+    ldr x1, [x0, 8]
+    cmp x1, 0
+    b.lt rtSlBoundNeg
+    mov x0, -1
+    lsr x0, x0, 1
+    ret
+rtSlBoundNeg:
+    mov x0, -1
+    lsl x0, x0, 63
+rtSlBoundOk:
+    ret
 rtSlOk:
     ldr x23, [x19, 8]
     cbz x20, rtSlStartZero

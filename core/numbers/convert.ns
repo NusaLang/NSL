@@ -66,6 +66,34 @@ func intToText(v):
         return s
     return str(v)
 
+// the plain decimal grammar: digits with one optional dot, then an optional exponent
+func validFloatBody(body):
+    ePos = body.find("e")
+    mant = body
+    if ePos >= 0:
+        mant = body[:ePos]
+    digits = 0
+    dots = 0
+    for ch in mant:
+        if ch == ".":
+            dots += 1
+        elif ch in "0123456789":
+            digits += 1
+        else:
+            return False
+    if dots > 1 or digits == 0:
+        return False
+    if ePos >= 0:
+        ex = body[ePos + 1:]
+        if ex.startswith("-") or ex.startswith("+"):
+            ex = ex[1:]
+        if len(ex) == 0:
+            return False
+        for ch in ex:
+            if not (ch in "0123456789"):
+                return False
+    return True
+
 func floatFromText(t):
     s = t.strip()
     low = s.lower()
@@ -80,13 +108,15 @@ func floatFromText(t):
     body = low
     if body.startswith("-") or body.startswith("+"):
         body = body[1:]
+    if not validFloatBody(body):
+        fail("invalid number")
     ePos = body.find("e")
     if ePos >= 0:
         expText = body[ePos + 1:]
         expText2 = expText
         if expText2.startswith("-") or expText2.startswith("+"):
             expText2 = expText2[1:]
-        if len(expText2) > 3:
+        if len(expText2) > 3 or int(expText2) > 330:
             mant = body[:ePos]
             allZero = True
             for ch in mant:

@@ -1756,9 +1756,12 @@ class X86_64Compiler:
             elif op == "and" or op == "&&":
                 end = self.newLabel()
                 self.genExpr(e.left)
-                self.emit("cmp rax, 2")
-                self.emit("jbe " + end)
+                self.emit("mov rcx, rax")
+                self.genTruthy(end + "f")
                 self.genExpr(e.right)
+                self.emit("jmp " + end)
+                self.label(end + "f")
+                self.emit("mov rax, rcx")
                 self.label(end)
             elif op == "or" or op == "||":
                 end = self.newLabel()
@@ -2272,6 +2275,31 @@ class X86_64Compiler:
             if nParams > 0 or extra > 0:
                 self.emit("add rsp, " + str(8 * nParams + extra))
         elif name == "print" or name == "cetak":
+            computed = 0
+            for a in args:
+                if a.type != "STRING":
+                    computed += 1
+            if len(args) > 1 and computed > 0 and len(args) <= 200:
+                # every argument is evaluated and turned into text before any output, like the interpreter
+                for a in args:
+                    if a.type == "STRING":
+                        self.emit("lea rax, [" + self.internString(a.value) + "]")
+                    else:
+                        self.genExpr(a)
+                        self.emit("mov rdi, rax")
+                        self.emit("call rtToStr")
+                    self.emit("push rax")
+                n = len(args)
+                j = 0
+                while j < n:
+                    if j > 0:
+                        self.emit("lea rdi, [strSp]")
+                        self.emit("call rtWriteStr")
+                    self.emit("mov rdi, [rsp+" + str(8 * (n - 1 - j)) + "]")
+                    self.emit("call rtWriteStr")
+                    j += 1
+                self.emit("add rsp, " + str(8 * n))
+                args = []
             i = 0
             for a in args:
                 if i > 0:

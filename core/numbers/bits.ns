@@ -122,8 +122,14 @@ func shiftLeft(a, n):
     return mulInts(a, powInts(2, n))
 
 func shiftRight(a, n):
-    if not isIntKind(kindOf(a)) or kindOf(n) != 0:
+    if not isIntKind(kindOf(a)) or not isIntKind(kindOf(n)):
         fail("unsupported operand type for >>")
+    if kindOf(n) == 3:
+        if n.sign < 0:
+            fail("negative shift count")
+        if isNegative(a):
+            return -1
+        return 0
     if n < 0:
         fail("negative shift count")
     if n > 100000000:

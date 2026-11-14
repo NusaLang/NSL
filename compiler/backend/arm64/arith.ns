@@ -40,9 +40,9 @@ rtEq:
     ldr x2, [x0]
     ldr x3, [x1]
     cmp x2, 7
-    b.eq rtEqNum
+    b.eq rtEqBigL
     cmp x3, 7
-    b.eq rtEqNum
+    b.eq rtEqBigR
     cmp x2, x3
     b.ne rtEqNo
     cmp x2, 6
@@ -119,6 +119,16 @@ rtEqMixTag:
     ldp lr, xzr, [sp], 16
     fcmp d0, d1
     cset x0, eq
+    ret
+rtEqBigL:
+    cmp x3, 7
+    b.eq rtEqNum
+rtEqBigR:
+    cmp x2, 6
+    b.eq rtEqNum
+    cmp x3, 6
+    b.eq rtEqNum
+    mov x0, 0
     ret
 rtEqNum:
     stp lr, xzr, [sp, -16]!
@@ -1023,7 +1033,7 @@ rtFpPush:
 rtInt:
     tbnz x0, 0, rtIntSelf
     cmp x0, 4
-    b.ls rtIntSelf
+    b.ls rtIntBad
     ldr x1, [x0]
     cmp x1, 7
     b.eq rtIntSelf
@@ -1031,6 +1041,9 @@ rtInt:
     b.eq rtIntFloat
     cmp x1, 2
     b.eq rtIntParse
+rtIntBad:
+    ldr x0, =strBadOp
+    b rtFail
 rtIntSelf:
     ret
 rtIntFloat:
@@ -1122,14 +1135,51 @@ rtFloat:
     stp lr, xzr, [sp, -16]!
     tbnz x0, 0, rtFloatNum
     cmp x0, 4
-    b.ls rtFloatNum
+    b.ls rtFloatBad
     ldr x1, [x0]
     cmp x1, 7
     b.eq rtFloatBig
+    cmp x1, 6
+    b.eq rtFloatNum
     cmp x1, 2
-    b.ne rtFloatNum
+    b.ne rtFloatBad
+    str x0, [sp, -16]!
+    str x0, [sp, -16]!
+    bl fnnsRtFloatKind
+    add sp, sp, 16
+    mov x1, x0
+    ldr x0, [sp], 16
+    cmp x1, 3
+    b.eq rtFloatText
+    cmp x1, 5
+    b.eq rtFloatInf
+    cmp x1, 7
+    b.eq rtFloatNegInf
+    cmp x1, 9
+    b.eq rtFloatNan
+    ldr x0, =strBadNum
+    b rtFail
+rtFloatText:
     bl rtStrToDouble
     b rtFloatBox
+rtFloatInf:
+    mov x0, 0x7FF0
+    lsl x0, x0, 48
+    fmov d0, x0
+    b rtFloatBox
+rtFloatNegInf:
+    mov x0, 0xFFF0
+    lsl x0, x0, 48
+    fmov d0, x0
+    b rtFloatBox
+rtFloatNan:
+    mov x0, 0x7FF8
+    lsl x0, x0, 48
+    fmov d0, x0
+    b rtFloatBox
+rtFloatBad:
+    ldr x0, =strBadOp
+    b rtFail
 rtFloatBig:
     str x0, [sp, -16]!
     bl fnnsRtToFloat

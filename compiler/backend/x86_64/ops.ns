@@ -136,6 +136,8 @@ rtChr:
     test dil, 1
     jz rtChrBad
     sar rdi, 1
+    cmp rdi, 127
+    ja rtChrBad
     push rdi
     mov rdi, 24
     call rtAlloc
@@ -186,9 +188,11 @@ rtIn:
     cmp rax, 2
     jne rtInNo
     test dil, 1
-    jnz rtInNo
+    jnz rtInBad
     cmp rdi, 4
-    jbe rtInNo
+    jbe rtInBad
+    cmp qword ptr [rdi], 2
+    jne rtInBad
     mov r8, [rdi+8]
     mov r9, [rsi+8]
     sub r9, r8
@@ -213,6 +217,9 @@ rtInNext:
 rtInYes:
     mov eax, 1
     ret
+rtInBad:
+    lea rdi, [strBadOp]
+    jmp rtFail
 rtInNo:
     xor eax, eax
     ret
@@ -320,15 +327,45 @@ rtSlice:
     mov r13, rsi
     mov r14, rdx
     cmp r12, 4
-    jbe rtSlEmptyArr
+    jbe rtSlBad
     test r12b, 1
-    jnz rtSlEmptyArr
+    jnz rtSlBad
+    mov rax, [r12]
+    cmp rax, 2
+    je rtSlGo
+    cmp rax, 3
+    jne rtSlBad
+rtSlGo:
+    mov rax, r13
+    call rtSlBound
+    mov r13, rax
+    mov rax, r14
+    call rtSlBound
+    mov r14, rax
     mov rax, [r12]
     cmp rax, 2
     je rtSlStr
-    cmp rax, 3
-    je rtSlArr
-    jmp rtSlEmptyArr
+    jmp rtSlArr
+rtSlBad:
+    lea rdi, [strBadOp]
+    jmp rtFail
+rtSlBound:
+    test rax, rax
+    jz rtSlBoundOk
+    test al, 1
+    jnz rtSlBoundOk
+    cmp rax, 4
+    jbe rtSlBad
+    cmp qword ptr [rax], 7
+    jne rtSlBad
+    cmp qword ptr [rax+8], 0
+    jl rtSlBoundNeg
+    mov rax, 0x7FFFFFFFFFFFFFFF
+    ret
+rtSlBoundNeg:
+    mov rax, 0x8000000000000001
+rtSlBoundOk:
+    ret
 rtSlArr:
     mov r15, [r12+8]
     test r13, r13

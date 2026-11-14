@@ -24,7 +24,7 @@ func nusaInt(x, base = None):
     if numKind(x) != 9:
         return numbersModule.toInt(x)
     if tipe(x) == "teks":
-        t = x.strip().replace("_", "")
+        t = x.strip()
         body = t
         if body.startswith("-") or body.startswith("+"):
             body = body[1:]
@@ -43,7 +43,9 @@ func nusaInt(x, base = None):
     rtError("invalid number")
 
 
-func nusaFloat(x = 0):
+func nusaFloat(x):
+    if x == None:
+        rtError("invalid number")
     if numKind(x) != 9:
         return numbersModule.toFloat(x)
     if tipe(x) == "teks":
