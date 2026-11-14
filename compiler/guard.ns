@@ -1485,6 +1485,32 @@ class Prep:
             self.optimizeList(f.body.stmts, f.body)
         return f
 
+    func wrapWithEscape(self, node, manager, normal, inLoop):
+        if node == None:
+            return None
+        t = node.type
+        if t == "RETURN" or ((t == "BREAK" or t == "CONTINUE") and not inLoop):
+            leave = [ExprStmt(AssignExpr(IdentExpr(normal), "=", astModule.BoolExpr(False))), ExprStmt(CallExpr(IdentExpr("nsRtWithExit"), [IdentExpr(manager), astModule.NullExpr()]))]
+            if t == "RETURN":
+                result = self.fresh("withReturn")
+                return BlockStmt([VarStmt(result, node.value if node.value != None else astModule.NullExpr())] + leave + [astModule.ReturnStmt(IdentExpr(result))])
+            return BlockStmt(leave + [node])
+        if t == "BLOCK":
+            i = 0
+            while i < len(node.stmts):
+                node.stmts[i] = self.wrapWithEscape(node.stmts[i], manager, normal, inLoop)
+                i += 1
+        elif t == "IF":
+            node.thenBranch = self.wrapWithEscape(node.thenBranch, manager, normal, inLoop)
+            node.elseBranch = self.wrapWithEscape(node.elseBranch, manager, normal, inLoop)
+        elif t == "WHILE" or t == "FOR" or t == "FOR_IN":
+            node.body = self.wrapWithEscape(node.body, manager, normal, True)
+        elif t == "TRY":
+            node.tryBlock = self.wrapWithEscape(node.tryBlock, manager, normal, inLoop)
+            node.catchBlock = self.wrapWithEscape(node.catchBlock, manager, normal, inLoop)
+            node.finallyBlock = self.wrapWithEscape(node.finallyBlock, manager, normal, inLoop)
+        return node
+
     func lowerStmt(self, s):
         if s == None:
             return None
@@ -1532,8 +1558,6 @@ class Prep:
             init = astModule.FuncStmt("__init__", ["self"] + s.fields, BlockStmt(assigns))
             return self.lowerStmt(astModule.ClassStmt(s.name, None, [init]))
         if t == "WITH":
-            if hasEscape(s.body, False):
-                unsupported("return/break/continue di dalam with")
             body = self.lowerStmt(s.body)
             i = len(s.items) - 1
             while i >= 0:
@@ -1545,9 +1569,10 @@ class Prep:
                 normalName = self.fresh("withNormal")
                 if item[1] != None:
                     self.renameCompExpr(body, {item[1]: enteredName})
+                body = self.wrapWithEscape(body, managerName, normalName, False)
                 exitError = CallExpr(IdentExpr("nsRtWithExit"), [IdentExpr(managerName), IdentExpr(errName)])
                 exitNormal = CallExpr(IdentExpr("nsRtWithExit"), [IdentExpr(managerName), astModule.NullExpr()])
-                catch = BlockStmt([ExprStmt(AssignExpr(IdentExpr(normalName), "=", astModule.BoolExpr(False))), astModule.IfStmt(astModule.UnaryExpr("not", exitError), ThrowStmt(IdentExpr(errName)), None)])
+                catch = BlockStmt([astModule.IfStmt(astModule.UnaryExpr("not", IdentExpr(normalName)), ThrowStmt(IdentExpr(errName)), None), ExprStmt(AssignExpr(IdentExpr(normalName), "=", astModule.BoolExpr(False))), astModule.IfStmt(astModule.UnaryExpr("not", exitError), ThrowStmt(IdentExpr(errName)), None)])
                 body = BlockStmt([VarStmt(managerName, self.lowerExpr(manager, False)), VarStmt(enteredName, CallExpr(IdentExpr("nsRtWithEnter"), [IdentExpr(managerName)])), VarStmt(normalName, astModule.BoolExpr(True)), TryStmt(body, errName, catch, None), astModule.IfStmt(IdentExpr(normalName), ExprStmt(exitNormal), None)])
                 i -= 1
             return body

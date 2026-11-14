@@ -1,0 +1,43 @@
+class Resource:
+    func __init__(self, label):
+        self.label = label
+    func __enter__(self):
+        print("open", self.label)
+        return self
+    func __exit__(self, kind, error, trace):
+        print("close", self.label)
+        return False
+
+func value():
+    with Resource("return") as item:
+        return item.label
+
+print(value())
+
+for n in range(3):
+    with Resource(str(n)):
+        if n == 0:
+            continue
+        break
+
+func nested():
+    with Resource("outer"), Resource("inner"):
+        return 9
+
+print(nested())
+
+class BadClose:
+    func __enter__(self):
+        return self
+    func __exit__(self, kind, error, trace):
+        print("close bad")
+        throw {"pesan": "closing"}
+
+func failed():
+    with BadClose():
+        return 1
+
+try:
+    print(failed())
+catch err:
+    print(err["pesan"])
