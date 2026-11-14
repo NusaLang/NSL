@@ -11,6 +11,10 @@ strDunderBool: .quad 2
  .quad 8
  .ascii "__bool__"
 .align 8
+strDunderEq: .quad 2
+ .quad 6
+ .ascii "__eq__"
+.align 8
 strNone: .quad 2
  .quad 6
  .ascii "kosong"

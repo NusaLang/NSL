@@ -1,4 +1,18 @@
-ARITH_RUNTIME = """rtTruthy:
+ARITH_RUNTIME = """rtValueTruthy:
+    cmp rdi, 2
+    jbe rtValueFalse
+    test dil, 1
+    jnz rtValueTrue
+    cmp rdi, 4
+    je rtValueTrue
+    jmp rtTruthy
+rtValueTrue:
+    mov eax, 1
+    ret
+rtValueFalse:
+    xor eax, eax
+    ret
+rtTruthy:
     mov rax, [rdi]
     cmp rax, 2
     je rtTrLen
@@ -74,6 +88,13 @@ rtTrInstNo:
     pop r12
     ret
 rtEq:
+    cmp rdi, 4
+    jbe rtEqNormal
+    test dil, 1
+    jnz rtEqNormal
+    cmp qword ptr [rdi], 5
+    je rtEqInstLeft
+rtEqNormal:
     cmp rdi, rsi
     je rtEqSame
     test dil, 1
@@ -133,6 +154,30 @@ rtEqIntLeft:
     cmp qword ptr [rsi], 7
     je rtEqNum
     jmp rtEqNo
+rtEqInstLeft:
+    push r12
+    push r13
+    mov r12, rdi
+    mov r13, rsi
+    lea rsi, [strDunderEq]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtEqInstLeftMiss
+    push r12
+    push r13
+    call rax
+    add rsp, 16
+    mov rdi, rax
+    call rtValueTruthy
+    pop r13
+    pop r12
+    ret
+rtEqInstLeftMiss:
+    mov rdi, r12
+    mov rsi, r13
+    pop r13
+    pop r12
+    jmp rtEqNormal
 rtEqIntRight:
     cmp rdi, 4
     jbe rtEqNo

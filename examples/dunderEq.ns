@@ -1,0 +1,26 @@
+class Item:
+    func __init__(self, value):
+        self.value = value
+    func __eq__(self, other):
+        return self.value == other.value
+
+a = Item(3)
+b = Item(3)
+c = Item(4)
+print(a == b, a != b, a == c, a != c)
+
+class Never:
+    func __eq__(self, other):
+        return False
+
+n = Never()
+print(n == n)
+
+class Plain:
+    pass
+
+class Right:
+    func __eq__(self, other):
+        return True
+
+print(Plain() == Right())

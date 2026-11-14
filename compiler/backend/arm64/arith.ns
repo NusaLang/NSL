@@ -1,4 +1,17 @@
-ARITH_RUNTIME = """rtTruthy:
+ARITH_RUNTIME = """rtValueTruthy:
+    cmp x0, 2
+    b.ls rtValueFalse
+    tbnz x0, 0, rtValueTrue
+    cmp x0, 4
+    b.eq rtValueTrue
+    b rtTruthy
+rtValueTrue:
+    mov x0, 1
+    ret
+rtValueFalse:
+    mov x0, 0
+    ret
+rtTruthy:
     cmp x0, 4
     b.ls rtTrSmall
     tbnz x0, 0, rtTrYes
@@ -76,6 +89,13 @@ rtTrInstNo:
     ldp lr, x19, [sp], 16
     ret
 rtEq:
+    cmp x0, 4
+    b.ls rtEqNormal
+    tbnz x0, 0, rtEqNormal
+    ldr x2, [x0]
+    cmp x2, 5
+    b.eq rtEqInstLeft
+rtEqNormal:
     cmp x0, x1
     b.eq rtEqSame
     tbnz x0, 0, rtEqIntLeft
@@ -132,6 +152,29 @@ rtEqYes:
 rtEqNo:
     mov x0, 0
     ret
+rtEqInstLeft:
+    stp lr, x19, [sp, -16]!
+    stp x20, xzr, [sp, -16]!
+    mov x19, x0
+    mov x20, x1
+    ldr x1, =strDunderEq
+    bl rtFindMethodMaybe
+    cbz x0, rtEqInstLeftMiss
+    mov x16, x0
+    str x19, [sp, -16]!
+    str x20, [sp, -16]!
+    blr x16
+    add sp, sp, 32
+    bl rtValueTruthy
+    ldp x20, xzr, [sp], 16
+    ldp lr, x19, [sp], 16
+    ret
+rtEqInstLeftMiss:
+    mov x0, x19
+    mov x1, x20
+    ldp x20, xzr, [sp], 16
+    ldp lr, x19, [sp], 16
+    b rtEqNormal
 rtEqIntLeft:
     tbnz x1, 0, rtEqNo
     cmp x1, 4
