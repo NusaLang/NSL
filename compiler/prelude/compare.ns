@@ -1,7 +1,24 @@
 # Exact comparison of ints, big ints and floats.
 # The text below is Nusantara source that is compiled into every program that needs it.
 
-TEXT = """# -1, 0, 1, or 2 when a float is nan
+TEXT = """func nsRtObjectCompare(op, a, b):
+    if nsObjectTag(a) == 5:
+        if op == 0:
+            return a.__lt__(b)
+        if op == 1:
+            return a.__le__(b)
+        if op == 2:
+            return a.__gt__(b)
+        return a.__ge__(b)
+    if op == 0:
+        return a < b
+    if op == 1:
+        return a <= b
+    if op == 2:
+        return a > b
+    return a >= b
+
+# -1, 0, 1, or 2 when a float is nan
 func nsRtCmpIntFloat(i, x):
     p = floatParts(x)
     if p[3] == 2:

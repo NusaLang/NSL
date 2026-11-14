@@ -1,0 +1,25 @@
+class Order:
+    func __init__(self, value):
+        self.value = value
+    func __lt__(self, other):
+        return self.value < other.value
+    func __le__(self, other):
+        return self.value <= other.value
+    func __gt__(self, other):
+        return self.value > other.value
+    func __ge__(self, other):
+        return self.value >= other.value
+
+a = Order(2)
+b = Order(3)
+print(a < b, a <= b, a > b, a >= b)
+print(b < a, b <= a, b > a, b >= a)
+print(2 < 3, 2 <= 3, 3 > 2, 3 >= 2)
+
+class Raw:
+    func __lt__(self, other):
+        return "less"
+
+print(Raw() < 1)
+if Raw() < 1:
+    print("truthy")
