@@ -11,3 +11,4 @@ class Counter:
 
 for value in Counter():
     print(value)
+print(list(Counter()))

@@ -1,0 +1,3 @@
+print(list(), larik())
+print(list([1, 2]), list("ab"), list({"a": 1, "b": 2}))
+print(list(range(3)), larik(range(2)))

@@ -38,6 +38,14 @@ func nsRtIteratorList(iterator):
         push(out, value)
     return out
 
+func nsRtList(value):
+    out = []
+    if tipe(value) == "kosong":
+        return out
+    for item in value:
+        push(out, item)
+    return out
+
 func nsRtMapKeys(m):
     out = []
     for k in m:
