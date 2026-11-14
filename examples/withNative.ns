@@ -1,0 +1,28 @@
+class Resource:
+    func __init__(self, label, suppress):
+        self.label = label
+        self.suppress = suppress
+    func __enter__(self):
+        print("open", self.label)
+        return self
+    func __exit__(self, kind, error, trace):
+        print("close", self.label, error == None)
+        return self.suppress
+
+item = "outside"
+with Resource("ok", False) as item:
+    print("using", item.label)
+print(item)
+
+with Resource("ignore", True) as item:
+    throw {"pesan": "ignored"}
+print("after suppress")
+
+with Resource("outer", False) as outer, Resource("inner", False) as inner:
+    print("nested", outer.label, inner.label)
+
+try:
+    with Resource("fail", False) as item:
+        throw {"pesan": "bad"}
+catch err:
+    print("caught", err["pesan"])

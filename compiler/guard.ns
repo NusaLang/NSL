@@ -1126,7 +1126,7 @@ class Prep:
                     unsupported("metode static/class/property")
                 if m.name == "__call__" and len(m.defaults) > 0:
                     unsupported("__call__ dengan parameter default")
-                if m.name.startswith("__") and m.name.endswith("__") and m.name != "__init__" and m.name != "__str__" and m.name != "__repr__" and m.name != "__len__" and m.name != "__bool__" and m.name != "__eq__" and m.name != "__ne__" and m.name != "__getitem__" and m.name != "__setitem__" and m.name != "__contains__" and m.name != "__iter__" and m.name != "__call__":
+                if m.name.startswith("__") and m.name.endswith("__") and m.name != "__init__" and m.name != "__str__" and m.name != "__repr__" and m.name != "__len__" and m.name != "__bool__" and m.name != "__eq__" and m.name != "__ne__" and m.name != "__getitem__" and m.name != "__setitem__" and m.name != "__contains__" and m.name != "__iter__" and m.name != "__call__" and m.name != "__enter__" and m.name != "__exit__":
                     unsupported("metode khusus " + m.name)
                 self.lowerFunc(m, True)
             return s
@@ -1148,7 +1148,30 @@ class Prep:
             init = astModule.FuncStmt("__init__", ["self"] + s.fields, BlockStmt(assigns))
             return self.lowerStmt(astModule.ClassStmt(s.name, None, [init]))
         if t == "WITH":
-            unsupported("with")
+            if hasEscape(s.body, False):
+                unsupported("return/break/continue di dalam with")
+            body = self.lowerStmt(s.body)
+            i = len(s.items) - 1
+            while i >= 0:
+                item = s.items[i]
+                manager = item[0]
+                if manager.type != "CALL" or manager.callee.type != "IDENT" or not (manager.callee.name in self.classes):
+                    unsupported("with di luar konstruktor kelas lokal")
+                methods = self.classes[manager.callee.name]["methods"]
+                if not ("__enter__" in methods) or not ("__exit__" in methods):
+                    unsupported("with tanpa __enter__/__exit__")
+                managerName = self.fresh("withManager")
+                enteredName = self.fresh("withValue")
+                errName = self.fresh("withError")
+                normalName = self.fresh("withNormal")
+                if item[1] != None:
+                    self.renameCompExpr(body, {item[1]: enteredName})
+                exitError = CallExpr(astModule.MemberExpr(IdentExpr(managerName), "__exit__"), [astModule.NullExpr(), IdentExpr(errName), astModule.NullExpr()])
+                exitNormal = CallExpr(astModule.MemberExpr(IdentExpr(managerName), "__exit__"), [astModule.NullExpr(), astModule.NullExpr(), astModule.NullExpr()])
+                catch = BlockStmt([ExprStmt(AssignExpr(IdentExpr(normalName), "=", astModule.BoolExpr(False))), astModule.IfStmt(astModule.UnaryExpr("not", exitError), ThrowStmt(IdentExpr(errName)), None)])
+                body = BlockStmt([VarStmt(managerName, self.lowerExpr(manager, False)), VarStmt(enteredName, CallExpr(astModule.MemberExpr(IdentExpr(managerName), "__enter__"), [])), VarStmt(normalName, astModule.BoolExpr(True)), TryStmt(body, errName, catch, None), astModule.IfStmt(IdentExpr(normalName), ExprStmt(exitNormal), None)])
+                i -= 1
+            return body
         if t == "IF":
             s.condition = self.lowerExpr(s.condition, False)
             s.thenBranch = self.lowerStmt(s.thenBranch)
