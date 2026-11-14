@@ -1345,9 +1345,8 @@ func staticImports(stmts):
             source = value.args[0].name
             if source in known:
                 value.args[0] = StringExpr(known[source])
-        if name != None:
-            if value != None and value.type == "STRING":
-                known[name] = value.value
-            elif name in known:
-                del known[name]
+        if name != None and value != None and value.type == "STRING":
+            known[name] = value.value
+        else:
+            known = {}
     return stmts
