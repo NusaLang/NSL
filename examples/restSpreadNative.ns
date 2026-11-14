@@ -1,0 +1,16 @@
+func gather(first, *rest):
+    return [first, rest]
+
+values = [2, 3]
+empty = []
+print(gather(1, *values))
+print(gather(*[4]))
+print(gather(1, 2, *empty))
+
+func total(*numbers):
+    result = 0
+    for n in numbers:
+        result += n
+    return result
+
+print(total(*values), total(1, *values))

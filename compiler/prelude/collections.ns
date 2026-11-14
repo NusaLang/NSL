@@ -54,6 +54,11 @@ func nsRtList(value):
         push(out, item)
     return out
 
+func nsRtJoinArgs(prefix, extra):
+    for item in nsRtList(extra):
+        push(prefix, item)
+    return prefix
+
 func nsRtEnumerate(items, start):
     out = []
     n = start

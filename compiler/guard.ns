@@ -331,6 +331,8 @@ class Prep:
         return result
 
     func lowerCall(self, call):
+        if hasattr(call, "restPacked"):
+            return call
         args = []
         for a in call.args:
             if a.type == "SPREAD":
@@ -370,13 +372,13 @@ class Prep:
 
     func lowerDynamicSpread(self, call):
         callee = call.callee
-        if callee.type != "IDENT" or not (callee.name in self.funcSigs) or callee.name in self.funcRests or (self.outerLocals != None and callee.name in self.outerLocals) or len(call.kwNames) > 0:
+        if callee.type != "IDENT" or not (callee.name in self.funcSigs) or (self.outerLocals != None and callee.name in self.outerLocals) or len(call.kwNames) > 0:
             unsupported("argumen *spread")
         signature = self.funcSigs[callee.name]
         if len(signature[1]) > 0 or len(call.args) == 0 or call.args[len(call.args) - 1].type != "SPREAD" or call.args[len(call.args) - 1].isKw:
             unsupported("argumen *spread")
         required = len(signature[0]) - len(call.args) + 1
-        if required < 0:
+        if required < 0 and not (callee.name in self.funcRests):
             unsupported("argumen *spread")
         params = []
         values = []
@@ -394,6 +396,18 @@ class Prep:
         listName = self.fresh("spreadList")
         params.append(spreadName)
         values.append(call.args[len(call.args) - 1].value)
+        if callee.name in self.funcRests:
+            fixed = self.funcRests[callee.name]
+            joined = CallExpr(IdentExpr("nsRtJoinArgs"), [astModule.ListExpr(forwarded), IdentExpr(spreadName)])
+            packed = []
+            for j in range(fixed):
+                packed.append(IndexExpr(IdentExpr(listName), NumberExpr(j, False)))
+            packed.append(astModule.SliceExpr(IdentExpr(listName), NumberExpr(fixed, False), None))
+            inner = CallExpr(IdentExpr(callee.name), packed)
+            inner.restPacked = True
+            tooFew = astModule.BinaryExpr("<", CallExpr(IdentExpr("len"), [IdentExpr(listName)]), NumberExpr(fixed, False))
+            body = BlockStmt([VarStmt(listName, joined), astModule.IfStmt(tooFew, ThrowStmt(astModule.MapExpr(["pesan"], [StringExpr("argument count mismatch")])), None), astModule.ReturnStmt(inner)])
+            return CallExpr(astModule.LambdaExpr(params, body), values)
         for j in range(required):
             forwarded.append(IndexExpr(IdentExpr(listName), NumberExpr(j, False)))
         wrong = astModule.BinaryExpr("!=", CallExpr(IdentExpr("len"), [IdentExpr(listName)]), NumberExpr(required, False))
