@@ -6,6 +6,11 @@ TEXT = """func nsRtModuleAttr(module, name):
         lempar {"pesan": "module attribute missing"}
     return module[name]
 
+func nsRtClosureType(value):
+    if nsObjectTag(value) == 5 and value.__nusaNativeClosure:
+        return "fungsi"
+    return tipe(value)
+
 func nsRtMergeKw(base, extra):
     if nsObjectTag(extra) != 4:
         lempar {"pesan": "**kwargs needs a map"}

@@ -202,8 +202,99 @@ class Prep:
         self.eachChild(node, visit)
         return found[0]
 
+    func replaceCaptured(self, node, captured):
+        if node == None or not hasattr(node, "type"):
+            return node
+        if node.type == "IDENT" and node.name in captured:
+            return astModule.MemberExpr(IdentExpr("self"), node.name)
+        self.eachChild(node, lambda child: self.replaceCaptured(child, captured))
+        return node
+
+    func unsafeClosureBody(self, node, captured):
+        if node == None or not hasattr(node, "type"):
+            return False
+        if node.type == "FUNC" or node.type == "LAMBDA" or node.type == "CLASS" or node.type == "COMP" or node.type == "TUPLE_ASSIGN":
+            return True
+        if node.type == "VAR" and node.name in captured:
+            return True
+        if node.type == "FOR_IN":
+            for name in node.targets:
+                if name in captured:
+                    return True
+        if node.type == "TRY" and node.catchVar in captured:
+            return True
+        unsafe = [False]
+        func visit(child):
+            if self.unsafeClosureBody(child, captured):
+                unsafe[0] = True
+            return child
+        self.eachChild(node, visit)
+        return unsafe[0]
+
+    func liftClosures(self, stmts):
+        added = []
+        for outer in stmts:
+            if outer.type != "FUNC" or outer.body.type != "BLOCK":
+                continue
+            locals = {}
+            for name in outer.params:
+                locals[name] = True
+            collectLocals(outer.body, locals)
+            nestedCount = 0
+            for st in outer.body.stmts:
+                if st.type == "FUNC":
+                    nestedCount += 1
+            if nestedCount > 1:
+                unsupported("beberapa closure dalam satu fungsi")
+            i = 0
+            while i < len(outer.body.stmts):
+                nested = outer.body.stmts[i]
+                if nested.type == "FUNC":
+                    if len(nested.defaults) > 0 or nested.restName != None or nested.kwName != None:
+                        unsupported("parameter closure")
+                    used = {}
+                    collectIdents(nested.body, used)
+                    captured = {}
+                    for name in locals:
+                        if name in used and not (name in nested.params):
+                            if name == "self":
+                                unsupported("closure menangkap self")
+                            captured[name] = True
+                    if self.unsafeClosureBody(nested.body, captured):
+                        unsupported("bentuk closure ini")
+                    later = {}
+                    suffix = BlockStmt(outer.body.stmts[i + 1:])
+                    collectIdents(suffix, later)
+                    collectLocals(suffix, later)
+                    for name in captured:
+                        if name in later:
+                            unsupported("variabel closure dipakai setelah dibuat")
+                    initParams = ["self"]
+                    initBody = []
+                    args = []
+                    j = 0
+                    for name in captured:
+                        param = self.fresh("capture")
+                        initParams.append(param)
+                        args.append(IdentExpr(name))
+                        initBody.append(ExprStmt(AssignExpr(astModule.MemberExpr(IdentExpr("self"), name), "=", IdentExpr(param))))
+                        j += 1
+                    className = self.fresh("closure")
+                    init = astModule.FuncStmt("__init__", initParams, BlockStmt(initBody))
+                    call = astModule.FuncStmt("__call__", ["self"] + nested.params, self.replaceCaptured(nested.body, captured))
+                    show = astModule.FuncStmt("__str__", ["self"], BlockStmt([astModule.ReturnStmt(StringExpr("<fn>"))]))
+                    reprMethod = astModule.FuncStmt("__repr__", ["self"], BlockStmt([astModule.ReturnStmt(StringExpr("<fn>"))]))
+                    added.append(astModule.ClassStmt(className, None, [init, call, show, reprMethod], [["__nusaNativeClosure", astModule.BoolExpr(True)]]))
+                    outer.body.stmts[i] = VarStmt(nested.name, CallExpr(IdentExpr(className), args))
+                i += 1
+        i = len(added) - 1
+        while i >= 0:
+            stmts.insert(0, added[i])
+            i -= 1
+
     # Gathers signatures before anything is rewritten.
     func scan(self, stmts):
+        self.liftClosures(stmts)
         self.funcSigs = {}
         self.funcRests = {}
         self.funcKw = {}
@@ -554,6 +645,8 @@ class Prep:
             e.operand = self.lowerExpr(e.operand, False)
             return e
         if t == "CALL":
+            if e.callee.type == "IDENT" and (e.callee.name == "type" or e.callee.name == "tipe") and not (e.callee.name in self.funcSigs) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
+                e.callee = IdentExpr("nsRtClosureType")
             if e.callee.type == "MEMBER" and e.callee.name in self.propertyGet:
                 unsupported("properti dipanggil sebagai fungsi")
             if e.callee.type == "MEMBER" and e.callee.target.type == "IDENT":
