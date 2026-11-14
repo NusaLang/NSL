@@ -1,0 +1,22 @@
+xs = [1, 2, 3, 4]
+print([x * x for x in xs if x > 1])
+print({x: x * 2 for x in xs if x < 4})
+print([x + y for x in [1, 2] for y in [10, 20]])
+x = 99
+print([x for x in xs], x)
+
+func scaled(values, factor):
+    return [item * factor for item in values if item > 1]
+
+print(scaled(xs, 3))
+print([[y + x for y in [1, 2]] for x in [10, 20]])
+pairs = [[1, 10], [2, 20]]
+print([a + b for a, b in pairs])
+
+class Scaler:
+    func __init__(self, factor):
+        self.factor = factor
+    func values(self, source):
+        return [item * self.factor for item in source if item > 1]
+
+print(Scaler(4).values(xs))

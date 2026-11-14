@@ -510,7 +510,97 @@ class Prep:
             e.body = self.lowerStmt(e.body)
             return e
         if t == "COMP":
-            unsupported("komprehensi")
+            resultName = self.fresh("comp")
+            savedOuter = self.outerLocals
+            free = {}
+            bound = {}
+            renamed = {}
+            clauses = []
+            for clause in e.clauses:
+                scope = {}
+                if savedOuter != None:
+                    for name in savedOuter:
+                        scope[name] = True
+                for name in bound:
+                    scope[name] = True
+                self.outerLocals = scope
+                iterable = self.lowerExpr(clause[1], False)
+                used = {}
+                collectIdents(iterable, used)
+                for name in used:
+                    if not (name in bound) and self.outerLocals != None and name in self.outerLocals:
+                        free[name] = True
+                self.renameCompExpr(iterable, renamed)
+                targetNames = []
+                for name in clause[0]:
+                    bound[name] = True
+                    renamed[name] = self.fresh("item")
+                    scope[name] = True
+                    targetNames.append(renamed[name])
+                conds = []
+                for cond in clause[2]:
+                    lowered = self.lowerExpr(cond, False)
+                    used = {}
+                    collectIdents(lowered, used)
+                    for name in used:
+                        if not (name in bound) and self.outerLocals != None and name in self.outerLocals:
+                            free[name] = True
+                    self.renameCompExpr(lowered, renamed)
+                    conds.append(lowered)
+                clauses.append([targetNames, iterable, conds])
+            scope = {}
+            if savedOuter != None:
+                for name in savedOuter:
+                    scope[name] = True
+            for name in bound:
+                scope[name] = True
+            self.outerLocals = scope
+            element = self.lowerExpr(e.element, False)
+            value = self.lowerExpr(e.value, False) if e.isDict else None
+            self.outerLocals = savedOuter
+            used = {}
+            collectIdents(element, used)
+            collectIdents(value, used)
+            for name in used:
+                if not (name in bound) and self.outerLocals != None and name in self.outerLocals:
+                    free[name] = True
+            self.renameCompExpr(element, renamed)
+            self.renameCompExpr(value, renamed)
+            if e.isDict:
+                appendStmt = ExprStmt(AssignExpr(IndexExpr(IdentExpr(resultName), element), "=", value))
+                empty = astModule.MapExpr([], [])
+            else:
+                appendStmt = ExprStmt(CallExpr(IdentExpr("push"), [IdentExpr(resultName), element]))
+                empty = astModule.ListExpr([])
+            body = appendStmt
+            i = len(clauses) - 1
+            while i >= 0:
+                clause = clauses[i]
+                j = len(clause[2]) - 1
+                while j >= 0:
+                    body = astModule.IfStmt(clause[2][j], BlockStmt([body]), None)
+                    j -= 1
+                if len(clause[0]) == 1:
+                    itemName = clause[0][0]
+                else:
+                    itemName = self.fresh("pair")
+                    valuesName = self.fresh("values")
+                    stmts = [VarStmt(valuesName, CallExpr(IdentExpr("nsRtUnpackList"), [IdentExpr(itemName)]))]
+                    k = 0
+                    for name in clause[0]:
+                        stmts.append(VarStmt(name, IndexExpr(IdentExpr(valuesName), NumberExpr(k, False))))
+                        k += 1
+                    stmts.append(body)
+                    body = BlockStmt(stmts)
+                body = ForInStmt(itemName, clause[1], BlockStmt([body]), [itemName], False)
+                i -= 1
+            funcBody = BlockStmt([VarStmt(resultName, empty), body, astModule.ReturnStmt(IdentExpr(resultName))])
+            params = []
+            args = []
+            for name in free:
+                params.append(name)
+                args.append(IdentExpr(name))
+            return CallExpr(astModule.LambdaExpr(params, funcBody), args)
         if t == "SPREAD":
             unsupported("argumen *spread")
         return e
@@ -622,6 +712,17 @@ class Prep:
                 node.catchBlock = fn(node.catchBlock)
             if node.finallyBlock != None:
                 node.finallyBlock = fn(node.finallyBlock)
+
+    func renameCompExpr(self, node, names):
+        if node == None:
+            return None
+        if node.type == "LAMBDA":
+            return node
+        if node.type == "IDENT" and node.name in names:
+            node.name = names[node.name]
+            return node
+        self.eachChild(node, lambda child: self.renameCompExpr(child, names))
+        return node
 
     func countIdent(self, node, name):
         total = [0]
