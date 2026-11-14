@@ -170,6 +170,18 @@ rtAsEnd:
     ldp lr, x19, [sp], 16
     ret
 rtMapStr:
+    stp lr, x0, [sp, -16]!
+    bl rtRangeCheck
+    ldp lr, x1, [sp], 16
+    cbz x0, rtMapStrPlain
+    stp lr, xzr, [sp, -16]!
+    str x1, [sp, -16]!
+    bl fnnsRtRangeStr
+    add sp, sp, 16
+    ldp lr, xzr, [sp], 16
+    ret
+rtMapStrPlain:
+    mov x0, x1
     ldr x16, =stackLimit
     ldr x16, [x16]
     mov x17, sp

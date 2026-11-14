@@ -1,4 +1,8 @@
 DATA = """.align 8
+strIsRange: .quad 2
+ .quad 7
+ .ascii "isRange"
+.align 8
 strNone: .quad 2
  .quad 6
  .ascii "kosong"

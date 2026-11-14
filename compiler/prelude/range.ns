@@ -1,0 +1,44 @@
+TEXT = """func nsRtRange1(stop):
+    return {"isRange": True, "start": 0, "stop": stop, "step": 1}
+
+func nsRtRange2(start, stop):
+    return {"isRange": True, "start": start, "stop": stop, "step": 1}
+
+func nsRtRange3(start, stop, step):
+    if step == 0:
+        lempar {"pesan": "range() arg 3 must not be zero"}
+    return {"isRange": True, "start": start, "stop": stop, "step": step}
+
+func nsRtRangeCount(r):
+    start = r["start"]
+    stop = r["stop"]
+    step = r["step"]
+    if step > 0:
+        if start >= stop:
+            return 0
+        return (stop - start + step - 1) // step
+    if start <= stop:
+        return 0
+    return (start - stop - step - 1) // (0 - step)
+
+func nsRtRangeIndex(r, i):
+    if i < 0 or i >= nsRtRangeCount(r):
+        lempar {"pesan": "index out of range"}
+    return r["start"] + i * r["step"]
+
+func nsRtRangeList(r):
+    n = nsRtRangeCount(r)
+    if n > 10000000:
+        lempar {"pesan": "rentang(): terlalu besar untuk dialokasikan sebagai list"}
+    out = []
+    i = 0
+    while i < n:
+        push(out, nsRtRangeIndex(r, i))
+        i += 1
+    return out
+
+func nsRtRangeStr(r):
+    if r["step"] == 1:
+        return "range(" + str(r["start"]) + ", " + str(r["stop"]) + ")"
+    return "range(" + str(r["start"]) + ", " + str(r["stop"]) + ", " + str(r["step"]) + ")"
+"""

@@ -1,4 +1,12 @@
 MAP_RUNTIME = """rtMapStr:
+    call rtRangeCheck
+    test rax, rax
+    jz rtMapStrPlain
+    push rdi
+    call fnnsRtRangeStr
+    add rsp, 8
+    ret
+rtMapStrPlain:
     cmp rsp, [stackLimit]
     jb rtStackOverflow
     push r12

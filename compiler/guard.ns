@@ -378,9 +378,11 @@ class Prep:
                     unsupported("chr di luar ASCII")
             if e.callee.type == "IDENT" and (e.callee.name == "impor" or e.callee.name == "import") and not hasattr(e, "topImport"):
                 unsupported("impor di luar penugasan tingkat atas")
-            if e.callee.type == "IDENT" and (e.callee.name == "range" or e.callee.name == "rentang"):
-                unsupported("objek range di luar for")
             e = self.lowerCall(e)
+            if e.callee.type == "IDENT" and (e.callee.name == "range" or e.callee.name == "rentang") and not (e.callee.name in self.funcSigs):
+                if len(e.args) < 1 or len(e.args) > 3:
+                    unsupported("jumlah argumen range")
+                e.callee = IdentExpr("nsRtRange" + str(len(e.args)))
             callee = e.callee
             if callee.type == "MEMBER":
                 mname = callee.name

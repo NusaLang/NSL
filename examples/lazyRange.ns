@@ -1,3 +1,12 @@
 x = range(0, 7)
+print(range(3))
 print(x)
 print(type(x))
+print(len(x), x[2], 2 in x, 8 in x)
+print(x[1:4])
+for i in range(7, 0, -2):
+    print(i)
+y = range(7, 0, -2)
+print(y, len(y), y[2])
+for i in y:
+    print(i)

@@ -1,4 +1,22 @@
-OPS_RUNTIME = """rtLen:
+OPS_RUNTIME = """rtRangeCheck:
+    cmp rdi, 4
+    jbe rtRcNo
+    test dil, 1
+    jnz rtRcNo
+    cmp qword ptr [rdi], 4
+    jne rtRcNo
+    push rdi
+    lea rsi, [strIsRange]
+    call rtMapGet
+    pop rdi
+    test rax, rax
+    jz rtRcNo
+    mov rax, rdi
+    ret
+rtRcNo:
+    xor eax, eax
+    ret
+rtLen:
     cmp rdi, 4
     jbe rtLenBad
     test dil, 1
@@ -8,6 +26,16 @@ OPS_RUNTIME = """rtLen:
     jb rtLenBad
     cmp rax, 4
     ja rtLenBad
+    cmp rax, 4
+    jne rtLenPlain
+    call rtRangeCheck
+    test rax, rax
+    jz rtLenPlain
+    push rdi
+    call fnnsRtRangeCount
+    add rsp, 8
+    ret
+rtLenPlain:
     mov rax, [rdi+8]
     lea rax, [rax*2+1]
     ret
@@ -23,7 +51,7 @@ rtIndex:
     cmp rax, 3
     je rtIdxArr
     cmp rax, 4
-    je rtMapGet
+    je rtIdxMap
     cmp rax, 2
     jne rtIdxFail
     test sil, 1
@@ -44,6 +72,24 @@ rtIdxS1:
     mov qword ptr [rax], 2
     mov qword ptr [rax+8], 1
     mov [rax+16], dl
+    ret
+rtIdxMap:
+    test sil, 1
+    jnz rtIdxMapCheck
+    cmp rsi, 4
+    jbe rtIdxMapCheck
+    cmp qword ptr [rsi], 2
+    je rtMapGet
+rtIdxMapCheck:
+    push rsi
+    call rtRangeCheck
+    pop rsi
+    test rax, rax
+    jz rtMapGet
+    push rdi
+    push rsi
+    call fnnsRtRangeIndex
+    add rsp, 16
     ret
 rtIdxArr:
     test sil, 1
@@ -253,6 +299,19 @@ rtIaEnd:
     ret
 rtInMap:
     xchg rdi, rsi
+    push rsi
+    call rtRangeCheck
+    pop rsi
+    test rax, rax
+    jz rtInMapPlain
+    push rsi
+    push rdi
+    call fnnsRtRangeList
+    add rsp, 8
+    pop rdi
+    mov rsi, rax
+    jmp rtInArr
+rtInMapPlain:
     call rtMapFind
     cmp qword ptr [rax], 0
     setne al
@@ -292,6 +351,14 @@ rtItSLoop:
     inc r14
     jmp rtItSLoop
 rtItMap:
+    call rtRangeCheck
+    test rax, rax
+    jz rtItMapPlain
+    push rdi
+    call fnnsRtRangeList
+    add rsp, 8
+    ret
+rtItMapPlain:
     push r12
     push r13
     push r14
@@ -334,7 +401,17 @@ rtSlice:
     cmp rax, 2
     je rtSlGo
     cmp rax, 3
+    je rtSlGo
+    cmp rax, 4
     jne rtSlBad
+    mov rdi, r12
+    call rtRangeCheck
+    test rax, rax
+    jz rtSlBad
+    push r12
+    call fnnsRtRangeList
+    add rsp, 8
+    mov r12, rax
 rtSlGo:
     mov rax, r13
     call rtSlBound

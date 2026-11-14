@@ -1,4 +1,21 @@
-OPS_RUNTIME = """rtLen:
+OPS_RUNTIME = """rtRangeCheck:
+    cmp x0, 4
+    b.ls rtRcNo
+    tbnz x0, 0, rtRcNo
+    ldr x1, [x0]
+    cmp x1, 4
+    b.ne rtRcNo
+    stp lr, x0, [sp, -16]!
+    ldr x1, =strIsRange
+    bl rtMapGet
+    ldp lr, x1, [sp], 16
+    cbz x0, rtRcNo
+    mov x0, x1
+    ret
+rtRcNo:
+    mov x0, 0
+    ret
+rtLen:
     cmp x0, 4
     b.ls rtLenBad
     tbnz x0, 0, rtLenBad
@@ -7,6 +24,21 @@ OPS_RUNTIME = """rtLen:
     b.lo rtLenBad
     cmp x1, 4
     b.hi rtLenBad
+    cmp x1, 4
+    b.ne rtLenPlain
+    stp lr, x0, [sp, -16]!
+    bl rtRangeCheck
+    ldp lr, x1, [sp], 16
+    cbz x0, rtLenMap
+    stp lr, xzr, [sp, -16]!
+    str x1, [sp, -16]!
+    bl fnnsRtRangeCount
+    add sp, sp, 16
+    ldp lr, xzr, [sp], 16
+    ret
+rtLenMap:
+    mov x0, x1
+rtLenPlain:
     ldr x0, [x0, 8]
     lsl x0, x0, 1
     add x0, x0, 1
@@ -22,7 +54,7 @@ rtIndex:
     cmp x2, 3
     b.eq rtIdxArr
     cmp x2, 4
-    b.eq rtMapGet
+    b.eq rtIdxMap
     cmp x2, 2
     b.ne rtIdxFail
     tbz x1, 0, rtIdxFail
@@ -45,6 +77,33 @@ rtIdxS1:
     mov x2, 1
     str x2, [x0, 8]
     strb w4, [x0, 16]
+    ret
+rtIdxMap:
+    tbnz x1, 0, rtIdxMapCheck
+    cmp x1, 4
+    b.ls rtIdxMapCheck
+    ldr x2, [x1]
+    cmp x2, 2
+    b.eq rtMapGet
+rtIdxMapCheck:
+    stp lr, x19, [sp, -16]!
+    stp x20, xzr, [sp, -16]!
+    mov x19, x0
+    mov x20, x1
+    bl rtRangeCheck
+    cbz x0, rtIdxMapPlain
+    str x19, [sp, -16]!
+    str x20, [sp, -16]!
+    bl fnnsRtRangeIndex
+    add sp, sp, 32
+    b rtIdxMapDone
+rtIdxMapPlain:
+    mov x0, x19
+    mov x1, x20
+    bl rtMapGet
+rtIdxMapDone:
+    ldp x20, xzr, [sp], 16
+    ldp lr, x19, [sp], 16
     ret
 rtIdxArr:
     tbz x1, 0, rtIdxFail
@@ -134,6 +193,15 @@ rtInNext:
     add x6, x6, 1
     b rtInSLoop
 rtInMap:
+    mov x0, x20
+    bl rtRangeCheck
+    cbz x0, rtInMapPlain
+    str x20, [sp, -16]!
+    bl fnnsRtRangeList
+    add sp, sp, 16
+    mov x20, x0
+    b rtInArr
+rtInMapPlain:
     mov x0, x20
     mov x1, x19
     bl rtMapFind
@@ -269,6 +337,18 @@ rtItSLoop:
     add x21, x21, 1
     b rtItSLoop
 rtItMap:
+    stp lr, x0, [sp, -16]!
+    bl rtRangeCheck
+    ldp lr, x1, [sp], 16
+    cbz x0, rtItMapPlain
+    stp lr, xzr, [sp, -16]!
+    str x1, [sp, -16]!
+    bl fnnsRtRangeList
+    add sp, sp, 16
+    ldp lr, xzr, [sp], 16
+    ret
+rtItMapPlain:
+    mov x0, x1
     stp lr, x19, [sp, -16]!
     stp x20, x21, [sp, -16]!
     mov x19, x0
@@ -307,7 +387,16 @@ rtSlice:
     cmp x22, 2
     b.eq rtSlGo
     cmp x22, 3
+    b.eq rtSlGo
+    cmp x22, 4
     b.ne rtSlBad
+    mov x0, x19
+    bl rtRangeCheck
+    cbz x0, rtSlBad
+    str x19, [sp, -16]!
+    bl fnnsRtRangeList
+    add sp, sp, 16
+    mov x19, x0
 rtSlGo:
     mov x0, x20
     bl rtSlBound
