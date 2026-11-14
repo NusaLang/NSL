@@ -2186,6 +2186,35 @@ class X86_64Compiler:
         self.genMethodCallGeneric(callee, name, args)
         return None
 
+    func genIndirectCall(self, callee, args):
+        n = len(args)
+        extra = 8 if n % 2 == 0 else 0
+        self.emit("sub rsp, " + str(8 + extra))
+        self.pushArgs(args)
+        self.genExpr(callee)
+        regular = self.newLabel()
+        done = self.newLabel()
+        self.emit("test al, 1")
+        self.emit("jnz " + regular)
+        self.emit("cmp rax, 4")
+        self.emit("jbe " + regular)
+        self.emit("cmp qword ptr [rax], 5")
+        self.emit("jne " + regular)
+        self.emit("mov [rsp+" + str(8 * n) + "], rax")
+        self.emit("mov rdi, rax")
+        self.emit("lea rsi, [" + self.internString("__call__") + "]")
+        self.emit("call rtFindMethodMaybe")
+        self.emit("test rax, rax")
+        self.emit("jz rtNotCallable")
+        self.emit("call rax")
+        self.emit("jmp " + done)
+        self.label(regular)
+        self.emit("mov rdi, rax")
+        self.emit("call rtCallable")
+        self.emit("call rax")
+        self.label(done)
+        self.emit("add rsp, " + str(8 * (n + 1) + extra))
+
     func genCall(self, e):
         callee = e.callee
         args = e.args
@@ -2249,16 +2278,7 @@ class X86_64Compiler:
             self.genBuiltinMember(callee, name, args)
             return None
         if callee.type != "IDENT":
-            extraIndirect = 8 if len(args) % 2 == 1 else 0
-            if extraIndirect > 0:
-                self.emit("sub rsp, " + str(extraIndirect))
-            self.pushArgs(args)
-            self.genExpr(callee)
-            self.emit("mov rdi, rax")
-            self.emit("call rtCallable")
-            self.emit("call rax")
-            if len(args) > 0 or extraIndirect > 0:
-                self.emit("add rsp, " + str(8 * len(args) + extraIndirect))
+            self.genIndirectCall(callee, args)
             return None
         name = callee.name
         if name in self.funcAliases and not (name in self.regOf) and not (name in self.params) and not (name in self.locals):
@@ -2506,16 +2526,7 @@ class X86_64Compiler:
                 self.emit("pop rdi")
             self.emit("call rtRange")
         elif (name in self.regOf) or (name in self.params) or (name in self.locals) or (name in self.knownGlobals):
-            extraGlobal = 8 if len(args) % 2 == 1 else 0
-            if extraGlobal > 0:
-                self.emit("sub rsp, " + str(extraGlobal))
-            self.pushArgs(args)
-            self.genExpr(callee)
-            self.emit("mov rdi, rax")
-            self.emit("call rtCallable")
-            self.emit("call rax")
-            if len(args) > 0 or extraGlobal > 0:
-                self.emit("add rsp, " + str(8 * len(args) + extraGlobal))
+            self.genIndirectCall(callee, args)
         else:
             fail("unknown function '" + name + "' (not implemented in --native backend)")
 

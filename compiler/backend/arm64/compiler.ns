@@ -2015,12 +2015,28 @@ class Arm64Compiler:
         self.label(doneLbl)
 
     func genIndirectCall(self, callee, args):
+        self.emit("sub sp, sp, 16")
         self.pushArgs(args)
         self.genExpr(callee)
+        regular = self.newLabel()
+        done = self.newLabel()
+        self.emit("tbnz x0, 0, " + regular)
+        self.emit("cmp x0, 4")
+        self.emit("b.ls " + regular)
+        self.emit("ldr x1, [x0]")
+        self.emit("cmp x1, 5")
+        self.emit("b.ne " + regular)
+        self.emit("str x0, [sp, " + str(16 * len(args)) + "]")
+        self.emit("ldr x1, =" + self.internString("__call__"))
+        self.emit("bl rtFindMethodMaybe")
+        self.emit("cbz x0, rtNotCallable")
+        self.emit("blr x0")
+        self.emit("b " + done)
+        self.label(regular)
         self.emit("bl rtCallable")
         self.emit("blr x0")
-        if len(args) > 0:
-            self.emit("add sp, sp, " + str(16 * len(args)))
+        self.label(done)
+        self.emit("add sp, sp, " + str(16 * (len(args) + 1)))
 
     func genCall(self, e):
         callee = e.callee

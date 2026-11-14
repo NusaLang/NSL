@@ -1,0 +1,16 @@
+class Adder:
+    func __init__(self, base):
+        self.base = base
+
+    func __call__(self, value):
+        return self.base + value
+
+fn = Adder(7)
+print(fn(5))
+print((Adder(9))(4))
+
+func double(value):
+    return value * 2
+
+fn = double
+print(fn(6))
