@@ -180,10 +180,27 @@ class Prep:
         self.filePath = None
         self.tables = {}
         self.moduleAliases = {}
+        self.staticMethods = {}
+        self.staticNames = {}
+        self.propertyGet = {}
+        self.propertySet = {}
 
     func fresh(self, base):
         self.counter += 1
         return "__" + base + str(self.counter)
+
+    func selfAssigns(self, node, field):
+        if node == None or not hasattr(node, "type"):
+            return False
+        if node.type == "ASSIGN" and node.target.type == "MEMBER" and node.target.name == field and node.target.target.type == "IDENT" and node.target.target.name in ["self", "this", "ini"]:
+            return True
+        found = [False]
+        func visit(child):
+            if self.selfAssigns(child, field):
+                found[0] = True
+            return child
+        self.eachChild(node, visit)
+        return found[0]
 
     # Gathers signatures before anything is rewritten.
     func scan(self, stmts):
@@ -191,7 +208,46 @@ class Prep:
         self.funcRests = {}
         self.funcKw = {}
         self.classes = {}
+        self.staticMethods = {}
+        self.staticNames = {}
+        self.propertyGet = {}
+        self.propertySet = {}
         self.tables[self.moduleName] = [self.funcSigs, self.classes, self.funcRests, self.funcKw]
+        added = []
+        for s in stmts:
+            if s.type == "CLASS":
+                ordinary = []
+                for m in s.methods:
+                    kind = m.kind if hasattr(m, "kind") else ""
+                    if kind == "static" or kind == "class":
+                        original = m.name
+                        generated = self.fresh("classMethod")
+                        self.staticMethods[s.name + "." + original] = generated
+                        self.staticNames[original] = True
+                        if kind == "class":
+                            if len(m.params) == 0:
+                                unsupported("classmethod tanpa parameter kelas")
+                            receiver = m.params[0]
+                            m.params = m.params[1:]
+                            self.renameCompExpr(m.body, {receiver: s.name})
+                        m.name = generated
+                        m.kind = ""
+                        added.append(m)
+                    elif kind == "property" or kind.startswith("setter:"):
+                        prop = m.name if kind == "property" else kind[7:]
+                        generated = self.fresh("property")
+                        table = self.propertyGet if kind == "property" else self.propertySet
+                        if not (prop in table):
+                            table[prop] = []
+                        table[prop].append([s.name, generated])
+                        m.name = generated
+                        m.kind = ""
+                        ordinary.append(m)
+                    else:
+                        ordinary.append(m)
+                s.methods = ordinary
+        for m in added:
+            stmts.append(m)
         for s in stmts:
             if s.type == "FUNC":
                 self.funcSigs[s.name] = [s.params, s.defaults]
@@ -209,6 +265,14 @@ class Prep:
                 self.classes[s.name] = {"base": s.baseClass, "methods": methods, "node": s}
         for s in stmts:
             self.scanFields(s)
+        for prop in self.propertyGet:
+            for pair in self.propertyGet[prop]:
+                name = pair[0]
+                while name != None and name in self.classes:
+                    info = self.classes[name]
+                    if self.selfAssigns(info["node"], prop):
+                        unsupported("properti dan field bernama '" + prop + "'")
+                    name = info["base"]
 
     func scanFields(self, node):
         if node == None or not hasattr(node, "type"):
@@ -418,6 +482,43 @@ class Prep:
             value = CallExpr(IdentExpr("nsRtMergeKw"), [value, astModule.MapExpr(call.kwNames, call.kwValues)])
         return CallExpr(call.callee, [value])
 
+    func propertyRead(self, member):
+        target = self.fresh("propertyObj")
+        plain = astModule.MemberExpr(IdentExpr(target), member.name)
+        plain.propertyPlain = True
+        result = plain
+        entries = self.propertyGet[member.name]
+        i = 0
+        while i < len(entries):
+            pair = entries[i]
+            condition = CallExpr(IdentExpr("nsRtIsInstance"), [IdentExpr(target), IdentExpr(pair[0])])
+            getter = CallExpr(astModule.MemberExpr(IdentExpr(target), pair[1]), [])
+            result = astModule.TernaryExpr(condition, getter, result)
+            i += 1
+        return self.lowerExpr(CallExpr(astModule.LambdaExpr([target], BlockStmt([astModule.ReturnStmt(result)])), [member.target]), False)
+
+    func propertyWrite(self, assignment):
+        member = assignment.target
+        target = self.fresh("propertyObj")
+        value = self.fresh("propertyValue")
+        plain = astModule.MemberExpr(IdentExpr(target), member.name)
+        plain.propertyPlain = True
+        branch = BlockStmt([ExprStmt(AssignExpr(plain, "=", IdentExpr(value)))])
+        actions = {}
+        if member.name in self.propertyGet:
+            for pair in self.propertyGet[member.name]:
+                actions[pair[0]] = None
+        if member.name in self.propertySet:
+            for pair in self.propertySet[member.name]:
+                actions[pair[0]] = pair[1]
+        for className in actions:
+            condition = CallExpr(IdentExpr("nsRtIsInstance"), [IdentExpr(target), IdentExpr(className)])
+            setter = actions[className]
+            action = ExprStmt(CallExpr(astModule.MemberExpr(IdentExpr(target), setter), [IdentExpr(value)])) if setter != None else ThrowStmt(astModule.MapExpr(["pesan"], [StringExpr("property '" + member.name + "' has no setter")]))
+            branch = astModule.IfStmt(condition, BlockStmt([action]), branch)
+        body = BlockStmt([branch, astModule.ReturnStmt(IdentExpr(value))])
+        return self.lowerExpr(CallExpr(astModule.LambdaExpr([target, value], body), [member.target, assignment.value]), False)
+
     func lowerExpr(self, e, asCallee):
         if e == None:
             return None
@@ -453,6 +554,14 @@ class Prep:
             e.operand = self.lowerExpr(e.operand, False)
             return e
         if t == "CALL":
+            if e.callee.type == "MEMBER" and e.callee.name in self.propertyGet:
+                unsupported("properti dipanggil sebagai fungsi")
+            if e.callee.type == "MEMBER" and e.callee.target.type == "IDENT":
+                key = e.callee.target.name + "." + e.callee.name
+                if key in self.staticMethods:
+                    e.callee = IdentExpr(self.staticMethods[key])
+            if e.callee.type == "MEMBER" and e.callee.name in self.staticNames:
+                unsupported("metode kelas melalui alias")
             if e.callee.type == "IDENT" and e.callee.name in self.funcKw:
                 if self.outerLocals != None and e.callee.name in self.outerLocals:
                     unsupported("panggilan fungsi **kwargs")
@@ -601,12 +710,26 @@ class Prep:
                 k += 1
             return e
         if t == "ASSIGN":
+            if e.target.type == "MEMBER" and not hasattr(e.target, "propertyPlain") and (e.target.name in self.propertyGet or e.target.name in self.propertySet):
+                if e.op != "=":
+                    unsupported("operator penugasan properti")
+                return self.propertyWrite(e)
             if e.target.type == "IDENT" and ((e.target.name in self.funcSigs) or (e.target.name in self.classes)):
                 unsupported("nama fungsi atau kelas '" + e.target.name + "' diisi ulang")
             e.target = self.lowerExpr(e.target, False)
             e.value = self.lowerExpr(e.value, False)
             return e
         if t == "MEMBER":
+            if hasattr(e, "propertyPlain"):
+                e.target = self.lowerExpr(e.target, False)
+                return e
+            if e.name in self.propertyGet:
+                return self.propertyRead(e)
+            if e.name in self.staticNames:
+                key = e.target.name + "." + e.name if e.target.type == "IDENT" else ""
+                if key in self.staticMethods:
+                    return IdentExpr(self.staticMethods[key])
+                unsupported("metode kelas melalui alias")
             if e.name == "__name__" or e.name == "__file__":
                 if e.target.type != "IDENT" or not (e.target.name in self.moduleAliases):
                     unsupported("atributo " + e.name)
@@ -1241,6 +1364,9 @@ class Prep:
         if t == "FUNC":
             return self.lowerFunc(s, False)
         if t == "CLASS":
+            if s.baseClass in ["Exception", "BaseException", "RuntimeError", "ValueError", "ZeroDivisionError", "ArithmeticError", "IndexError", "LookupError", "NameError", "TypeError"]:
+                s.attrs.append(["__nusaNativeExceptionKind", StringExpr(s.baseClass)])
+                s.baseClass = None
             k = 0
             for attr in s.attrs:
                 s.attrs[k] = [attr[0], self.lowerExpr(attr[1], False)]

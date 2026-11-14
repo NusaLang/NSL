@@ -1,0 +1,25 @@
+class Base:
+    @property
+    func value(self):
+        return 1
+
+class Child(Base):
+    @property
+    func value(self):
+        return 2
+
+print(Base().value, Child().value)
+
+try:
+    item = Base()
+    item.value = 3
+catch err:
+    print(err["pesan"])
+
+class Failure(Exception):
+    pass
+
+try:
+    throw Failure()
+catch Exception as err:
+    print("caught exception")

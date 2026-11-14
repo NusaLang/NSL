@@ -15,6 +15,17 @@ func nsRtMergeKw(base, extra):
     return out
 
 func nsRtBuiltinErrorMatches(err, name):
+    if nsObjectTag(err) == 5:
+        kind = err.__nusaNativeExceptionKind
+        if kind == None:
+            return False
+        if name == "Exception" or name == "BaseException" or name == "RuntimeError":
+            return True
+        if name == "ArithmeticError" and kind == "ZeroDivisionError":
+            return True
+        if name == "LookupError" and kind == "IndexError":
+            return True
+        return name == kind
     if nsObjectTag(err) != 4 or not ("pesan" in err):
         return False
     message = err["pesan"]

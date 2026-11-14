@@ -1,0 +1,15 @@
+class Unit:
+    func __init__(self, value):
+        self.value = value
+    @staticmethod
+    func make(value):
+        return Unit(value)
+    @classmethod
+    func fromValue(cls, value):
+        return cls(value)
+
+print(Unit.make(2).value, Unit.fromValue(3).value)
+maker = Unit.make
+print(maker(4).value)
+factory = Unit.fromValue
+print(factory(5).value)
