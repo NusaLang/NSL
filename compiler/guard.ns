@@ -1102,7 +1102,7 @@ class Prep:
                     unsupported("metode static/class/property")
                 if m.name == "__call__" and len(m.defaults) > 0:
                     unsupported("__call__ dengan parameter default")
-                if m.name.startswith("__") and m.name.endswith("__") and m.name != "__init__" and m.name != "__str__" and m.name != "__len__" and m.name != "__bool__" and m.name != "__eq__" and m.name != "__getitem__" and m.name != "__setitem__" and m.name != "__contains__" and m.name != "__iter__" and m.name != "__call__":
+                if m.name.startswith("__") and m.name.endswith("__") and m.name != "__init__" and m.name != "__str__" and m.name != "__len__" and m.name != "__bool__" and m.name != "__eq__" and m.name != "__ne__" and m.name != "__getitem__" and m.name != "__setitem__" and m.name != "__contains__" and m.name != "__iter__" and m.name != "__call__":
                     unsupported("metode khusus " + m.name)
                 self.lowerFunc(m, True)
             return s

@@ -87,6 +87,41 @@ rtTrInstNo:
     xor eax, eax
     pop r12
     ret
+rtNe:
+    cmp rdi, 4
+    jbe rtNeEq
+    test dil, 1
+    jnz rtNeEq
+    cmp qword ptr [rdi], 5
+    jne rtNeEq
+    push r12
+    push r13
+    mov r12, rdi
+    mov r13, rsi
+    lea rsi, [strDunderNe]
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtNeMiss
+    push r12
+    push r13
+    call rax
+    add rsp, 16
+    mov rdi, rax
+    call rtValueTruthy
+    pop r13
+    pop r12
+    ret
+rtNeMiss:
+    mov rdi, r12
+    mov rsi, r13
+    pop r13
+    pop r12
+rtNeEq:
+    sub rsp, 8
+    call rtEq
+    add rsp, 8
+    xor rax, 1
+    ret
 rtEq:
     cmp rdi, 4
     jbe rtEqNormal

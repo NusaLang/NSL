@@ -1,0 +1,15 @@
+class Choice:
+    func __eq__(self, other):
+        return True
+    func __ne__(self, other):
+        return True
+
+class Equal:
+    func __eq__(self, other):
+        return True
+
+a = Choice()
+b = Equal()
+print(a == a, a != a)
+print(b == b, b != b)
+print(1 != 2, 2 != 2)

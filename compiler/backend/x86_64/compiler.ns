@@ -1123,12 +1123,12 @@ class X86_64Compiler:
                 else:
                     self.emit("mov rdi, rax")
                     self.emit("mov rsi, rcx")
-                self.emit("call " + ("rtEq" if e.op == "==" or e.op == "!=" else "rtCmp"))
+                self.emit("call " + ("rtEq" if e.op == "==" else "rtNe" if e.op == "!=" else "rtCmp"))
                 if e.op != "==" and e.op != "!=":
                     self.emit("cmp rax, 3")
                     self.emit("je rtCmpTypeError")
                 self.emit("cmp rax, 0")
-                self.emit(("je" if e.op == "==" else "jne" if e.op == "!=" else JUMPS[compactOp]) + " " + falseLabel)
+                self.emit(("je" if e.op == "==" or e.op == "!=" else JUMPS[compactOp]) + " " + falseLabel)
                 return None
             cold = self.newLabel()
             back = self.newLabel()
@@ -1154,12 +1154,12 @@ class X86_64Compiler:
             else:
                 self.cold.append("    mov rdi, rax")
                 self.cold.append("    mov rsi, rcx")
-            self.cold.append("    call " + ("rtEq" if e.op == "==" or e.op == "!=" else "rtCmp"))
+            self.cold.append("    call " + ("rtEq" if e.op == "==" else "rtNe" if e.op == "!=" else "rtCmp"))
             if e.op != "==" and e.op != "!=":
                 self.cold.append("    cmp rax, 3")
                 self.cold.append("    je rtCmpTypeError")
             self.cold.append("    cmp rax, 0")
-            self.cold.append("    " + ("je" if e.op == "==" else "jne" if e.op == "!=" else JUMPS[jumpOp]) + " " + falseLabel)
+            self.cold.append("    " + ("je" if e.op == "==" or e.op == "!=" else JUMPS[jumpOp]) + " " + falseLabel)
             self.cold.append("    jmp " + back)
         elif e.type == "BINARY" and (e.op == "and" or e.op == "&&"):
             self.genCond(e.left, falseLabel)
