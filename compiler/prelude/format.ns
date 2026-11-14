@@ -5,7 +5,7 @@ TEXT = """func nsRtRoundEven(v):
         return whole + 1
     return whole
 
-func groupDigits(digits):
+func nsRtGroupDigits(digits):
     out = ""
     n = len(digits)
     i = 0
@@ -17,7 +17,7 @@ func groupDigits(digits):
     return out
 
 
-func fixedText(v, prec):
+func nsRtFixedText(v, prec):
     neg = v < 0
     factor = 1
     for i in range(prec):
@@ -71,11 +71,11 @@ func _fmt(v, spec):
     text = ""
     isNum = tipe(v) == "angka"
     if kind == "f" or (kind == "" and prec >= 0 and isNum):
-        text = fixedText(v, 6 if prec < 0 else prec)
+        text = nsRtFixedText(v, 6 if prec < 0 else prec)
     elif kind == "d":
         text = str(int(v))
     elif kind == "%":
-        text = fixedText(v * 100, 6 if prec < 0 else prec) + "%"
+        text = nsRtFixedText(v * 100, 6 if prec < 0 else prec) + "%"
     else:
         text = str(v)
         if prec >= 0 and not isNum:
@@ -88,9 +88,9 @@ func _fmt(v, spec):
             body = body[1:]
         dot = body.find(".")
         if dot >= 0:
-            body = groupDigits(body[:dot]) + body[dot:]
+            body = nsRtGroupDigits(body[:dot]) + body[dot:]
         else:
-            body = groupDigits(body)
+            body = nsRtGroupDigits(body)
         text = sign + body
     if len(text) < width:
         pad = width - len(text)

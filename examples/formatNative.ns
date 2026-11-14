@@ -1,2 +1,10 @@
 print(f"{2.5:.0f} {-2.5:.0f} {1.25:.1f} {-0.01:.1f}")
 print(f"{1234567.5:,.1f} {'x':*^5} {42:05d}")
+
+func fixedText():
+    return 7
+
+func groupDigits():
+    return 8
+
+print(fixedText(), groupDigits())
