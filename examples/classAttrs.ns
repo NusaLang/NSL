@@ -14,3 +14,5 @@ print(Base.count, Child.count, Child().count)
 item = Child()
 item.count = None
 print(item.count, Child.count)
+Child.name = None
+print(Child.name, Child().name)

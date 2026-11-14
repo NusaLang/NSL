@@ -112,11 +112,14 @@ rtCagLoop:
     jz rtCagMissing
     mov rdi, [r12+32]
     mov rsi, r13
-    call rtMapGet
-    test rax, rax
-    jnz rtCagDone
+    call rtMapFind
+    cmp qword ptr [rax], 0
+    jne rtCagFound
     mov r12, [r12+24]
     jmp rtCagLoop
+rtCagFound:
+    mov rax, [rax+8]
+    jmp rtCagDone
 rtCagMissing:
     xor eax, eax
 rtCagDone:

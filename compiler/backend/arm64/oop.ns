@@ -90,10 +90,14 @@ rtCagLoop:
     cbz x19, rtCagMissing
     ldr x0, [x19, 32]
     mov x1, x20
-    bl rtMapGet
-    cbnz x0, rtCagDone
+    bl rtMapFind
+    ldr x1, [x0]
+    cbnz x1, rtCagFound
     ldr x19, [x19, 24]
     b rtCagLoop
+rtCagFound:
+    ldr x0, [x0, 8]
+    b rtCagDone
 rtCagMissing:
     mov x0, 0
 rtCagDone:
