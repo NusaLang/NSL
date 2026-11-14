@@ -1,0 +1,51 @@
+TEXT = """func nsRtSliceBound(v):
+    if v == None:
+        return None
+    k = nsKind(v)
+    if k == 0:
+        return v
+    if k == 6:
+        if nsRtParts(v)[0] < 0:
+            return -4611686018427387904
+        return 4611686018427387904
+    lempar {"pesan": "slice indices must be integers"}
+
+func nsRtSliceStep(target, start, stop, step):
+    start = nsRtSliceBound(start)
+    stop = nsRtSliceBound(stop)
+    step = nsRtSliceBound(step)
+    if step == 0:
+        lempar {"pesan": "slice step nggak boleh nol"}
+    n = len(target)
+    if step > 0:
+        lo = 0 if start == None else start
+        hi = n if stop == None else stop
+        if lo < 0:
+            lo += n
+            if lo < 0:
+                lo = 0
+        if hi < 0:
+            hi += n
+            if hi < 0:
+                hi = 0
+        if hi > n:
+            hi = n
+    else:
+        lo = n - 1 if start == None else start
+        hi = -1 if stop == None else stop
+        if start != None and lo < 0:
+            lo += n
+        if stop != None and hi < 0:
+            hi += n
+        if lo > n - 1:
+            lo = n - 1
+    isText = tipe(target) == "teks"
+    out = "" if isText else []
+    while (step > 0 and lo < hi) or (step < 0 and lo > hi):
+        if isText:
+            out = out + target[lo]
+        else:
+            push(out, target[lo])
+        lo += step
+    return out
+"""

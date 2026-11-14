@@ -406,7 +406,11 @@ class Prep:
             return e
         if t == "SLICE":
             if e.step != None:
-                unsupported("slice dengan langkah")
+                target = self.lowerExpr(e.target, False)
+                start = self.lowerExpr(e.start, False) if e.start != None else astModule.NullExpr()
+                stop = self.lowerExpr(e.stop, False) if e.stop != None else astModule.NullExpr()
+                step = self.lowerExpr(e.step, False)
+                return CallExpr(IdentExpr("nsRtSliceStep"), [target, start, stop, step])
             e.target = self.lowerExpr(e.target, False)
             e.start = self.lowerExpr(e.start, False)
             e.stop = self.lowerExpr(e.stop, False)

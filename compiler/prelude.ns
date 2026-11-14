@@ -13,11 +13,12 @@ func load(name):
 floatformatPart = load("floatformat.ns")
 collectionsPart = load("collections.ns")
 rangePart = load("range.ns")
+slicePart = load("slice.ns")
 floatmathPart = load("floatmath.ns")
 convertPart = load("convert.ns")
 comparePart = load("compare.ns")
 bitsPart = load("bits.ns")
 numopPart = load("numop.ns")
 
-PRELUDE = floatformatPart.TEXT + "\n" + collectionsPart.TEXT + "\n" + rangePart.TEXT + "\n" + floatmathPart.TEXT + "\n" + convertPart.TEXT + "\n" + comparePart.TEXT + "\n" + bitsPart.TEXT + "\n" + numopPart.TEXT
+PRELUDE = floatformatPart.TEXT + "\n" + collectionsPart.TEXT + "\n" + rangePart.TEXT + "\n" + slicePart.TEXT + "\n" + floatmathPart.TEXT + "\n" + convertPart.TEXT + "\n" + comparePart.TEXT + "\n" + bitsPart.TEXT + "\n" + numopPart.TEXT
 PRELUDEGLUE = ""
