@@ -328,6 +328,8 @@ class Prep:
         if len(call.kwNames) == 0:
             return call
         callee = call.callee
+        if callee.type == "MEMBER" and callee.name == "sort" and len(call.args) == 0 and len(call.kwNames) == 1 and call.kwNames[0] == "reverse" and not (callee.name in self.methodSigs):
+            return CallExpr(callee, [call.kwValues[0]])
         if callee.type == "IDENT":
             if callee.name in self.funcSigs:
                 return self.bindKeywords(call, self.funcSigs[callee.name])
@@ -409,6 +411,11 @@ class Prep:
                     if len(e.args) == 2:
                         args.append(self.lowerExpr(e.args[1], False))
                     return CallExpr(IdentExpr("nsRtMapSetDefault" if len(e.args) == 2 else "nsRtMapSetDefault1"), args)
+                if mname == "sort" and len(e.args) <= 1 and not (mname in self.methodSigs):
+                    args = [self.lowerExpr(callee.target, False)]
+                    if len(e.args) == 1:
+                        args.append(self.lowerExpr(e.args[0], False))
+                    return CallExpr(IdentExpr("nsRtSort" if len(e.args) == 1 else "nsRtSort0"), args)
                 textMethods = {"replace": 2, "lstrip": 0, "rstrip": 0}
                 if mname in textMethods and len(e.args) == textMethods[mname]:
                     args = [self.lowerExpr(callee.target, False)]

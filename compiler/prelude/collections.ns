@@ -156,4 +156,45 @@ func nsRtMapSetDefault1(value, key):
     if nsObjectTag(value) != 4:
         return value.setdefault(key)
     return nsRtMapSetDefault(value, key, None)
+
+func nsRtSortMerge(items, reverse):
+    n = len(items)
+    if n < 2:
+        return items
+    mid = n // 2
+    left = nsRtSortMerge(items[:mid], reverse)
+    right = nsRtSortMerge(items[mid:], reverse)
+    out = []
+    i = 0
+    j = 0
+    while i < len(left) and j < len(right):
+        takeRight = right[j] > left[i] if reverse else right[j] < left[i]
+        if takeRight:
+            push(out, right[j])
+            j += 1
+        else:
+            push(out, left[i])
+            i += 1
+    while i < len(left):
+        push(out, left[i])
+        i += 1
+    while j < len(right):
+        push(out, right[j])
+        j += 1
+    return out
+
+func nsRtSort(value, reverse):
+    if nsObjectTag(value) != 3:
+        return value.sort(reverse)
+    sorted = nsRtSortMerge(value, reverse)
+    i = 0
+    while i < len(value):
+        value[i] = sorted[i]
+        i += 1
+    return None
+
+func nsRtSort0(value):
+    if nsObjectTag(value) != 3:
+        return value.sort()
+    return nsRtSort(value, False)
 """
