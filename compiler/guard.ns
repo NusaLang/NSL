@@ -442,6 +442,9 @@ class Prep:
                     fill = self.lowerExpr(e.args[1], False) if len(e.args) == 2 else StringExpr(" ")
                     side = 0 if mname == "center" else 1 if mname == "ljust" else 2
                     return CallExpr(IdentExpr("nsRtTextJust"), [self.lowerExpr(callee.target, False), self.lowerExpr(e.args[0], False), fill, NumberExpr(side, False)])
+                if mname == "splitlines" and len(e.args) <= 1:
+                    keepends = self.lowerExpr(e.args[0], False) if len(e.args) == 1 else astModule.BoolExpr(False)
+                    return CallExpr(IdentExpr("nsRtTextSplitLines"), [self.lowerExpr(callee.target, False), keepends])
                 if mname in BADMETHODS:
                     unsupported("metode '" + mname + "'")
                 if mname == "pop" and len(e.args) > 0:

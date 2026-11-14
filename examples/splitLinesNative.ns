@@ -1,0 +1,10 @@
+print("a\nb\r\nc\rd".splitlines())
+print("a\nb\r\nc\rd".splitlines(True))
+print("".splitlines(), "\n".splitlines(), "a\n".splitlines())
+print("x\vy\fz".splitlines())
+
+class Custom:
+    func splitlines(self, keepends):
+        return ["custom", keepends]
+
+print(Custom().splitlines(True))

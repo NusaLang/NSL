@@ -75,4 +75,28 @@ func nsRtTextJust(value, width, fill, side):
         return fill * pad + value
     left = pad // 2
     return fill * left + value + fill * (pad - left)
+
+func nsRtTextSplitLines(value, keepends):
+    if nsObjectTag(value) != 2:
+        return value.splitlines(keepends)
+    out = []
+    start = 0
+    i = 0
+    while i < len(value):
+        ch = value[i]
+        if ch == "\\n" or ch == "\\r" or ch == chr(11) or ch == chr(12):
+            stop = i
+            i += 1
+            if ch == "\\r" and i < len(value) and value[i] == "\\n":
+                i += 1
+            if keepends:
+                push(out, value[start:i])
+            else:
+                push(out, value[start:stop])
+            start = i
+        else:
+            i += 1
+    if start < len(value):
+        push(out, value[start:])
+    return out
 """

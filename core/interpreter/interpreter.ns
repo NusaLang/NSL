@@ -168,6 +168,25 @@ func splitText(target, sep):
         rtError("unsupported operation")
     return target.split(sep)
 
+func splitLinesText(value, keepends):
+    out = []
+    start = 0
+    i = 0
+    while i < len(value):
+        ch = value[i]
+        if ch == "\n" or ch == "\r" or ch == chr(11) or ch == chr(12):
+            stop = i
+            i += 1
+            if ch == "\r" and i < len(value) and value[i] == "\n":
+                i += 1
+            out.append(value[start:i] if keepends else value[start:stop])
+            start = i
+        else:
+            i += 1
+    if start < len(value):
+        out.append(value[start:])
+    return out
+
 
 func nusaChr(x):
     if numKind(x) != 0 or x < 0 or x > 1114111:
@@ -1445,6 +1464,8 @@ class Interpreter:
             return lambda width, fill = " ": target.ljust(width, fill)
         elif name == "rjust":
             return lambda width, fill = " ": target.rjust(width, fill)
+        elif name == "splitlines":
+            return lambda keepends = False: splitLinesText(target, keepends)
         elif name == "split":
             return lambda sep: splitText(target, sep)
         elif name == "replace":
