@@ -1,0 +1,3 @@
+path = "mathUtil.ns"
+module = impor(path)
+print(module.square(9), module.__name__)

@@ -623,6 +623,7 @@ class X86_64Compiler:
             modTree = modParser.parse()
             if modParser.errorCount > 0:
                 fail("syntax errors in imported module '" + path + "'")
+            modTree = guardModule.staticImports(modTree)
             self.prep.moduleName = path
             self.prep.filePath = resolved
             self.prep.scan(modTree)
@@ -726,6 +727,7 @@ class X86_64Compiler:
         self.sourceDir = sourceDir
         self.mainDir = resolverModule.absolutePath(sourceDir if sourceDir != None and sourceDir != "" else ".", resolverModule.currentDirectory())
         resolverModule.setScriptDir(self.mainDir)
+        tree = guardModule.staticImports(tree)
         self.prep.scan(tree)
         self.processImports(tree)
         self.prep.moduleName = "__main__"

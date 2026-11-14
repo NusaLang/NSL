@@ -1329,3 +1329,25 @@ class Prep:
 # that are assigned from outside a class.
 func newPrep(arch):
     return Prep(arch)
+
+func staticImports(stmts):
+    known = {}
+    for s in stmts:
+        name = None
+        value = None
+        if s.type == "VAR":
+            name = s.name
+            value = s.value
+        elif s.type == "EXPR" and s.expr.type == "ASSIGN" and s.expr.op == "=" and s.expr.target.type == "IDENT":
+            name = s.expr.target.name
+            value = s.expr.value
+        if value != None and value.type == "CALL" and value.callee.type == "IDENT" and (value.callee.name == "impor" or value.callee.name == "import") and len(value.args) == 1 and value.args[0].type == "IDENT":
+            source = value.args[0].name
+            if source in known:
+                value.args[0] = StringExpr(known[source])
+        if name != None:
+            if value != None and value.type == "STRING":
+                known[name] = value.value
+            elif name in known:
+                del known[name]
+    return stmts
