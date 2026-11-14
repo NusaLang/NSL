@@ -121,6 +121,8 @@ rtInstCall:
     push qword ptr [rsp]
     call rax
     add rsp, 16
+    mov rdi, rax
+    call rtToStr
     ret
 rtInstPlain:
     add rsp, 8

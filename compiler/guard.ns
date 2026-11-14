@@ -957,7 +957,7 @@ class Prep:
                     unsupported("metode static/class/property")
                 if m.name.startswith("__") and m.name.endswith("__") and m.name != "__init__" and m.name != "__str__":
                     unsupported("metode khusus " + m.name)
-                if self.arch == "arm64" and (m.name == "__str__" or m.name == "append" or m.name == "push" or m.name == "pop" or m.name == "get" or m.name == "ambil"):
+                if self.arch == "arm64" and (m.name == "append" or m.name == "push" or m.name == "pop" or m.name == "get" or m.name == "ambil"):
                     unsupported("metode '" + m.name + "' belum didukung di ARM64")
                 self.lowerFunc(m, True)
             return s

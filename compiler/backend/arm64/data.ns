@@ -3,6 +3,10 @@ strIsRange: .quad 2
  .quad 7
  .ascii "isRange"
 .align 8
+strDunderStr: .quad 2
+ .quad 7
+ .ascii "__str__"
+.align 8
 strTrue: .quad 2
  .quad 5
  .ascii "benar"

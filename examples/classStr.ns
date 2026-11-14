@@ -1,0 +1,13 @@
+class Pet:
+    func __init__(self, name):
+        self.name = name
+    func __str__(self):
+        return self.name
+
+print(Pet("Nusa"))
+
+class Count:
+    func __str__(self):
+        return 123
+
+print(Count())
