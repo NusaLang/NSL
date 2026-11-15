@@ -230,6 +230,11 @@ func nsRtDynamicIndex(value, index):
         return nsRtUtf8Index(value, index)
     return value[index]
 
+func nsRtHasAttr(value, name):
+    if nsObjectTag(name) != 2:
+        lempar {"pesan": "hasattr(): tipe argumen salah"}
+    return nsObjectTag(value) == 4 and name in value
+
 
 func nsRtUtf8Index(value, index):
     count = nsRtUtf8Len(value)

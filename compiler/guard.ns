@@ -702,6 +702,10 @@ class Prep:
             e.operand = self.lowerExpr(e.operand, False)
             return e
         if t == "CALL":
+            if e.callee.type == "IDENT" and e.callee.name == "hasattr" and not ("hasattr" in self.funcSigs) and not ("hasattr" in self.shadowedBuiltins) and (self.outerLocals == None or not ("hasattr" in self.outerLocals)):
+                if len(e.args) != 2:
+                    unsupported("jumlah argumen hasattr")
+                e.callee = IdentExpr("nsRtHasAttr")
             if e.callee.type == "IDENT" and e.callee.name == "ord" and len(e.args) == 1 and not ("ord" in self.funcSigs) and not ("ord" in self.shadowedBuiltins) and (self.outerLocals == None or not ("ord" in self.outerLocals)):
                 if e.args[0].type == "STRING":
                     e.args[0].unicodeDirect = True
