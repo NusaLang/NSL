@@ -48,4 +48,39 @@ func nsRtSliceStep(target, start, stop, step):
             push(out, target[lo])
         lo += step
     return out
+
+func nsRtUtf8Slice(target, start, stop, step):
+    start = nsRtSliceBound(start)
+    stop = nsRtSliceBound(stop)
+    step = nsRtSliceBound(step)
+    if step == 0:
+        lempar {"pesan": "slice step nggak boleh nol"}
+    n = nsRtUtf8Len(target)
+    if step > 0:
+        lo = 0 if start == None else start
+        hi = n if stop == None else stop
+        if lo < 0:
+            lo += n
+            if lo < 0:
+                lo = 0
+        if hi < 0:
+            hi += n
+            if hi < 0:
+                hi = 0
+        if hi > n:
+            hi = n
+    else:
+        lo = n - 1 if start == None else start
+        hi = -1 if stop == None else stop
+        if start != None and lo < 0:
+            lo += n
+        if stop != None and hi < 0:
+            hi += n
+        if lo > n - 1:
+            lo = n - 1
+    out = ""
+    while (step > 0 and lo < hi) or (step < 0 and lo > hi):
+        out += nsRtUtf8Index(target, lo)
+        lo += step
+    return out
 """

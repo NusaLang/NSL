@@ -840,6 +840,13 @@ class Prep:
             e.index = self.lowerExpr(e.index, False)
             return e
         if t == "SLICE":
+            if e.target.type == "STRING":
+                e.target.unicodeDirect = True
+                target = self.lowerExpr(e.target, False)
+                start = self.lowerExpr(e.start, False) if e.start != None else astModule.NullExpr()
+                stop = self.lowerExpr(e.stop, False) if e.stop != None else astModule.NullExpr()
+                step = self.lowerExpr(e.step, False) if e.step != None else NumberExpr(1, False)
+                return CallExpr(IdentExpr("nsRtUtf8Slice"), [target, start, stop, step])
             if e.step != None:
                 target = self.lowerExpr(e.target, False)
                 start = self.lowerExpr(e.start, False) if e.start != None else astModule.NullExpr()
