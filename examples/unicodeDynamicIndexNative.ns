@@ -19,3 +19,18 @@ try:
     print(s[20])
 except e:
     print("index error")
+for value in [None, 123]:
+    try:
+        print(len(value))
+    except e:
+        print("len error")
+for index in ["x", None, 1.5]:
+    try:
+        print(s[index])
+    except e:
+        print("index type error")
+for bound in ["x", 1.5]:
+    try:
+        print(s[bound:])
+    except e:
+        print("slice type error")
