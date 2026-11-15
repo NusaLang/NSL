@@ -690,6 +690,8 @@ class Prep:
             return e
         if t == "CALL":
             if e.callee.type == "IDENT" and e.callee.name == "ord" and len(e.args) == 1 and not ("ord" in self.funcSigs) and not ("ord" in self.shadowedBuiltins) and (self.outerLocals == None or not ("ord" in self.outerLocals)):
+                if e.args[0].type == "STRING":
+                    e.args[0].unicodeDirect = True
                 e.callee = IdentExpr("nsRtUtf8Ord")
             if e.callee.type == "IDENT" and (e.callee.name == "len" or e.callee.name == "panjang") and len(e.args) == 1 and e.args[0].type == "STRING" and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.shadowedBuiltins) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
                 e.args[0].unicodeDirect = True
