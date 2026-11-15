@@ -1975,12 +1975,14 @@ class Arm64Compiler:
         self.pop("x0")
         self.emit("bl rtMapGetDef")
 
-    func genMethodCallGeneric(self, callee, name, args):
+    func genMethodCallGeneric(self, callee, name, args, skipSignature = False):
         sig = None
         if callee.target.type == "IDENT" and (callee.target.name == "self" or callee.target.name == "this" or callee.target.name == "ini") and self.currentSelfClass != None:
             sig = self.resolveMethodSignature(self.currentSelfClass, name)
         if sig == None:
             sig = self.findMethodSignature(name)
+        if skipSignature:
+            sig = None
 
         numArgs = len(sig[0]) if sig != None else len(args)
         callLbl = self.newLabel()
@@ -2040,7 +2042,7 @@ class Arm64Compiler:
             self.emit("bl " + STRMETHODS[name])
         self.emit("b " + doneLbl)
         self.label(notStrLbl)
-        self.genMethodCallGeneric(callee, name, args)
+        self.genMethodCallGeneric(callee, name, args, name == "find" and len(args) > 1)
         self.label(doneLbl)
 
     func genIndirectCall(self, callee, args):
@@ -2279,6 +2281,15 @@ class Arm64Compiler:
         elif name == "pop" or name == "hapus_akhir":
             self.genExpr(args[0])
             self.emit("bl rtArrPop")
+        elif name == "_delitem":
+            if len(args) != 2:
+                fail("_delitem membutuhkan dua argumen")
+            self.genExpr(args[0])
+            self.push("x0")
+            self.genExpr(args[1])
+            self.emit("mov x1, x0")
+            self.pop("x0")
+            self.emit("bl rtDelIndex")
         elif name == "impor":
             if len(args) == 1 and args[0].type == "STRING" and args[0].value == "sys":
                 self.emit("ldr x16, =gvsys")
@@ -2313,6 +2324,11 @@ class Arm64Compiler:
         elif name == "type" or name == "tipe":
             self.genExpr(args[0])
             self.emit("bl rtType")
+        elif name == "nsRtRawByteLen":
+            self.genExpr(args[0])
+            self.emit("ldr x0, [x0, 8]")
+            self.emit("lsl x0, x0, 1")
+            self.emit("add x0, x0, 1")
         elif name == "ord":
             self.genExpr(args[0])
             self.emit("bl rtOrd")

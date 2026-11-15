@@ -2044,12 +2044,14 @@ class X86_64Compiler:
                     return None
         return matched
 
-    func genMethodCallGeneric(self, callee, name, args):
+    func genMethodCallGeneric(self, callee, name, args, skipSignature = False):
         sig = None
         if callee.target.type == "IDENT" and (callee.target.name == "self" or callee.target.name == "this" or callee.target.name == "ini") and self.currentSelfClass != None:
             sig = self.resolveMethodSignature(self.currentSelfClass, name)
         if sig == None:
             sig = self.findMethodSignature(name)
+        if skipSignature:
+            sig = None
 
         numArgs = len(sig[0]) if sig != None else len(args)
         extra = 8 if numArgs % 2 == 0 else 0
@@ -2135,7 +2137,7 @@ class X86_64Compiler:
             self.emit("call " + STRMETHODS[name])
         self.emit("jmp " + doneLbl)
         self.label(notStrLbl)
-        self.genMethodCallGeneric(callee, name, args)
+        self.genMethodCallGeneric(callee, name, args, name == "find" and len(args) > 1)
         self.label(doneLbl)
 
     func userHasMethod(self, name):
@@ -2356,6 +2358,15 @@ class X86_64Compiler:
             self.emit("mov rsi, rax")
             self.emit("pop rdi")
             self.emit("call rtWithExit")
+        elif name == "_delitem":
+            if len(args) != 2:
+                fail("_delitem membutuhkan dua argumen")
+            self.genExpr(args[0])
+            self.emit("push rax")
+            self.genExpr(args[1])
+            self.emit("mov rsi, rax")
+            self.emit("pop rdi")
+            self.emit("call rtDelIndex")
         elif name == "print" or name == "cetak":
             computed = 0
             for a in args:
@@ -2555,6 +2566,10 @@ class X86_64Compiler:
             self.genExpr(args[0])
             self.emit("mov rdi, rax")
             self.emit("call rtType")
+        elif name == "nsRtRawByteLen":
+            self.genExpr(args[0])
+            self.emit("mov rax, [rax+8]")
+            self.emit("lea rax, [rax*2+1]")
         elif name == "ord":
             self.genExpr(args[0])
             self.emit("mov rdi, rax")

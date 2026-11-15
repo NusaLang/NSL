@@ -188,9 +188,9 @@ func nsRtUtf8Chr(value):
     return chr(240 + value // 262144) + chr(128 + (value // 4096) % 64) + chr(128 + (value // 64) % 64) + chr(128 + value % 64)
 
 func nsRtUtf8Ord(value):
-    if nsObjectTag(value) != 2 or len(value) == 0:
+    if nsObjectTag(value) != 2 or nsRtRawByteLen(value) == 0:
         lempar {"pesan": "ord(): teks kosong"}
-    n = len(value)
+    n = nsRtRawByteLen(value)
     first = ord(value[0])
     if first < 128:
         return first
@@ -212,7 +212,8 @@ func nsRtUtf8Ord(value):
 func nsRtUtf8Len(value):
     count = 0
     i = 0
-    while i < len(value):
+    byteLen = nsRtRawByteLen(value)
+    while i < byteLen:
         b = ord(value[i])
         if b < 128 or b >= 192:
             count += 1
@@ -227,7 +228,8 @@ func nsRtUtf8Index(value, index):
         lempar {"pesan": "index out of range"}
     i = 0
     seen = 0
-    while i < len(value):
+    byteLen = nsRtRawByteLen(value)
+    while i < byteLen:
         b = ord(value[i])
         if b < 128 or b >= 192:
             if seen == index:

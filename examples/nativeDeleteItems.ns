@@ -1,0 +1,13 @@
+data = {"a": 1, "b": 2, "c": 3}
+hapus data["b"]
+print(len(data), "a" in data, "b" in data, data["a"], data["c"])
+hapus data["missing"]
+data["d"] = 4
+print(data)
+
+items = [10, 20, 30, 40]
+hapus items[1]
+print(items)
+hapus items[0]
+hapus items[-1]
+print(items)

@@ -35,6 +35,8 @@ rtLen:
     mov rax, [rdi]
     cmp rax, 2
     jb rtLenBad
+    cmp rax, 2
+    je rtLenString
     cmp rax, 4
     je rtLenMap
     cmp rax, 5
@@ -50,6 +52,27 @@ rtLenMap:
     push rdi
     call fnnsRtRangeCount
     add rsp, 8
+    ret
+rtLenString:
+    mov rcx, [rdi+8]
+    lea rsi, [rdi+16]
+    xor edx, edx
+rtLenStringLoop:
+    test rcx, rcx
+    jz rtLenStringDone
+    movzx r8, byte ptr [rsi]
+    cmp r8, 128
+    jb rtLenStringCount
+    cmp r8, 192
+    jb rtLenStringNext
+rtLenStringCount:
+    inc rdx
+rtLenStringNext:
+    inc rsi
+    dec rcx
+    jmp rtLenStringLoop
+rtLenStringDone:
+    lea rax, [rdx*2+1]
     ret
 rtLenPlain:
     mov rax, [rdi+8]
@@ -221,19 +244,94 @@ rtOrdBad:
     jmp rtFail
 rtChr:
     test dil, 1
-    jz rtChrBad
+    jz rtChrFail
     sar rdi, 1
-    cmp rdi, 255
-    ja rtChrBad
-    push rdi
-    mov rdi, 24
-    call rtAlloc
-    pop rdx
-    mov qword ptr [rax], 2
-    mov qword ptr [rax+8], 1
-    mov [rax+16], dl
+    test rdi, rdi
+    js rtChrFail
+    cmp rdi, 1114111
+    ja rtChrFail
+    push r12
+    mov r12, rdi
+    sub rsp, 16
+    cmp r12, 127
+    jbe rtChrLen1
+    cmp r12, 2047
+    jbe rtChrLen2
+    cmp r12, 65535
+    jbe rtChrLen3
+    mov qword ptr [rsp], 4
+    jmp rtChrAlloc
+rtChrLen1:
+    mov qword ptr [rsp], 1
+    jmp rtChrAlloc
+rtChrLen2:
+    mov qword ptr [rsp], 2
+    jmp rtChrAlloc
+rtChrLen3:
+    mov qword ptr [rsp], 3
+rtChrAlloc:
+    mov rdi, [rsp]
+    call rtStrNew
+    mov rcx, [rsp]
+    mov [rax+8], rcx
+    lea rdx, [rax+16]
+    cmp r12, 127
+    jbe rtChrEncode1
+    cmp r12, 2047
+    jbe rtChrEncode2
+    cmp r12, 65535
+    jbe rtChrEncode3
+    mov rcx, r12
+    shr rcx, 18
+    or cl, 240
+    mov [rdx], cl
+    mov rcx, r12
+    shr rcx, 12
+    and cl, 63
+    or cl, 128
+    mov [rdx+1], cl
+    mov rcx, r12
+    shr rcx, 6
+    and cl, 63
+    or cl, 128
+    mov [rdx+2], cl
+    mov rcx, r12
+    and cl, 63
+    or cl, 128
+    mov [rdx+3], cl
+    jmp rtChrDone
+rtChrEncode1:
+    mov [rdx], r12b
+    jmp rtChrDone
+rtChrEncode2:
+    mov rcx, r12
+    shr rcx, 6
+    or cl, 192
+    mov [rdx], cl
+    mov rcx, r12
+    and cl, 63
+    or cl, 128
+    mov [rdx+1], cl
+    jmp rtChrDone
+rtChrEncode3:
+    mov rcx, r12
+    shr rcx, 12
+    or cl, 224
+    mov [rdx], cl
+    mov rcx, r12
+    shr rcx, 6
+    and cl, 63
+    or cl, 128
+    mov [rdx+1], cl
+    mov rcx, r12
+    and cl, 63
+    or cl, 128
+    mov [rdx+2], cl
+rtChrDone:
+    add rsp, 16
+    pop r12
     ret
-rtChrBad:
+rtChrFail:
     lea rdi, [strBadChr]
     jmp rtFail
 rtIdxFail:
@@ -284,6 +382,43 @@ rtSetInst:
     pop r13
     pop r12
     ret
+rtDelIndex:
+    cmp rdi, 4
+    jbe rtDelIdxFail
+    test dil, 1
+    jnz rtDelIdxFail
+    mov rax, [rdi]
+    cmp rax, 4
+    je rtMapDelete
+    cmp rax, 3
+    jne rtDelIdxFail
+    test sil, 1
+    jz rtDelIdxFail
+    sar rsi, 1
+    mov rcx, [rdi+8]
+    test rsi, rsi
+    jns rtDelArrIndex
+    add rsi, rcx
+rtDelArrIndex:
+    cmp rsi, rcx
+    jae rtIdxRange
+    mov r9, rdi
+    mov rdx, [rdi+24]
+    mov r8, rcx
+    sub r8, rsi
+    dec r8
+    jz rtDelArrDone
+    lea rdi, [rdx+rsi*8]
+    lea rsi, [rdi+8]
+    mov rcx, r8
+    rep movsq
+rtDelArrDone:
+    dec qword ptr [r9+8]
+    xor eax, eax
+    ret
+rtDelIdxFail:
+    lea rdi, [strBadOp]
+    jmp rtFail
 rtIn:
     cmp rsi, 4
     jbe rtInNo

@@ -204,8 +204,8 @@ strBadOrd: .quad 2
  .ascii "ord(): teks kosong"
 .align 8
 strBadChr: .quad 2
- .quad 18
- .ascii "chr(): butuh angka"
+ .quad 19
+ .ascii "chr(): out of range"
 .align 8
 strBadRead: .quad 2
  .quad 34

@@ -1,0 +1,11 @@
+codes = [0, 1, 127, 128, 2047, 2048, 65535, 65536, 1114111]
+for code in codes:
+    value = chr(code)
+    print(code, ord(value), len(value))
+
+for code in [55296, 57343]:
+    value = chr(code)
+    print("surrogate:", code, len(value), value)
+
+dynamic = 8364
+print("dynamic:", chr(dynamic), ord(chr(dynamic)), len(chr(dynamic)))

@@ -299,7 +299,7 @@ class Prep:
                 if st.type == "FUNC":
                     nestedCount += 1
             if nestedCount > 1:
-                unsupported("beberapa closure dalam satu fungsi")
+                unsupported("beberapa closure dalam fungsi '" + outer.name + "'")
             i = 0
             while i < len(outer.body.stmts):
                 nested = outer.body.stmts[i]
@@ -740,14 +740,11 @@ class Prep:
             if e.callee.type == "IDENT" and (e.callee.name in CAMELBUILTINS) and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.classes):
                 e.callee = IdentExpr(CAMELBUILTINS[e.callee.name])
             if e.callee.type == "IDENT" and (e.callee.name == "gcInfo" or e.callee.name == "gcForce" or e.callee.name == "gc_info" or e.callee.name == "gc_paksa") and not (e.callee.name in self.funcSigs):
-                unsupported("GC native belum didukung")
+                if len(e.args) != 0:
+                    unsupported("gcInfo/gcForce tidak menerima argumen")
             if e.callee.type == "IDENT" and e.callee.name == "chr" and not (e.callee.name in self.funcSigs) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
-                if hasattr(e, "unicodeDirect"):
-                    if len(e.args) != 1:
-                        unsupported("jumlah argumen chr")
-                    e.callee = IdentExpr("nsRtUtf8Chr")
-                elif len(e.args) != 1 or e.args[0].type != "NUMBER" or e.args[0].isFloat or e.args[0].big != None or e.args[0].value < 0 or e.args[0].value > 127:
-                    unsupported("chr di luar ASCII")
+                if len(e.args) != 1:
+                    unsupported("jumlah argumen chr")
             if e.callee.type == "IDENT" and (e.callee.name == "impor" or e.callee.name == "import") and not hasattr(e, "topImport"):
                 unsupported("impor di luar penugasan tingkat atas")
             e = self.lowerCall(e)
@@ -835,8 +832,6 @@ class Prep:
                     unsupported("metode '" + mname + "'")
                 if mname == "pop" and len(e.args) > 0:
                     unsupported("metode pop dengan argumen")
-                if (mname in self.selfFields) and not (mname in self.methodSigs):
-                    unsupported("field '" + mname + "' dipanggil sebagai fungsi")
                 callee.target = self.lowerExpr(callee.target, False)
             else:
                 e.callee = self.lowerExpr(callee, True)
