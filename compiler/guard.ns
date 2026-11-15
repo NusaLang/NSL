@@ -1511,6 +1511,32 @@ class Prep:
             node.finallyBlock = self.wrapWithEscape(node.finallyBlock, manager, normal, inLoop)
         return node
 
+    func wrapFinallyEscape(self, node, finalBlock, exiting, inLoop):
+        if node == None:
+            return None
+        t = node.type
+        if t == "RETURN" or ((t == "BREAK" or t == "CONTINUE") and not inLoop):
+            leave = [ExprStmt(AssignExpr(IdentExpr(exiting), "=", astModule.BoolExpr(True))), finalBlock]
+            if t == "RETURN":
+                result = self.fresh("finallyReturn")
+                return BlockStmt([VarStmt(result, node.value if node.value != None else astModule.NullExpr())] + leave + [astModule.ReturnStmt(IdentExpr(result))])
+            return BlockStmt(leave + [node])
+        if t == "BLOCK":
+            i = 0
+            while i < len(node.stmts):
+                node.stmts[i] = self.wrapFinallyEscape(node.stmts[i], finalBlock, exiting, inLoop)
+                i += 1
+        elif t == "IF":
+            node.thenBranch = self.wrapFinallyEscape(node.thenBranch, finalBlock, exiting, inLoop)
+            node.elseBranch = self.wrapFinallyEscape(node.elseBranch, finalBlock, exiting, inLoop)
+        elif t == "WHILE" or t == "FOR" or t == "FOR_IN":
+            node.body = self.wrapFinallyEscape(node.body, finalBlock, exiting, True)
+        elif t == "TRY":
+            node.tryBlock = self.wrapFinallyEscape(node.tryBlock, finalBlock, exiting, inLoop)
+            node.catchBlock = self.wrapFinallyEscape(node.catchBlock, finalBlock, exiting, inLoop)
+            node.finallyBlock = self.wrapFinallyEscape(node.finallyBlock, finalBlock, exiting, inLoop)
+        return node
+
     func lowerStmt(self, s):
         if s == None:
             return None
@@ -1714,12 +1740,13 @@ class Prep:
         s.finallyBlock = self.lowerStmt(s.finallyBlock)
         if s.finallyBlock == None:
             return s
-        if hasEscape(s.tryBlock, False) or hasEscape(s.catchBlock, False):
-            unsupported("return/break/continue di dalam try dengan finally")
         inner = TryStmt(s.tryBlock, s.catchVar, s.catchBlock, None)
         fv = self.fresh("fin")
-        wrapper = TryStmt(BlockStmt([inner]), fv, BlockStmt([s.finallyBlock, ThrowStmt(IdentExpr(fv))]), None)
-        return BlockStmt([wrapper, s.finallyBlock])
+        exiting = self.fresh("finExit")
+        inner = self.wrapFinallyEscape(inner, s.finallyBlock, exiting, False)
+        catcher = astModule.IfStmt(IdentExpr(exiting), ThrowStmt(IdentExpr(fv)), BlockStmt([s.finallyBlock, ThrowStmt(IdentExpr(fv))]))
+        wrapper = TryStmt(BlockStmt([inner]), fv, BlockStmt([catcher]), None)
+        return BlockStmt([VarStmt(exiting, astModule.BoolExpr(False)), wrapper, s.finallyBlock])
 
 # Rewrites a parsed module for the native backends or refuses it with an
 # "native: ..." error, which makes the launcher run the program on the

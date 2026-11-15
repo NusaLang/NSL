@@ -1,0 +1,60 @@
+func makeValue():
+    print("value")
+    return 7
+
+func returned():
+    try:
+        return makeValue()
+    finally:
+        print("finally return")
+
+print(returned())
+
+for n in range(3):
+    try:
+        if n == 0:
+            continue
+        break
+    finally:
+        print("finally loop", n)
+
+func nested():
+    try:
+        try:
+            return 9
+        finally:
+            print("inner")
+    finally:
+        print("outer")
+
+print(nested())
+
+func caught():
+    try:
+        throw {"pesan": "handled"}
+    catch err:
+        return 3
+    finally:
+        print("finally caught")
+
+print(caught())
+
+func override():
+    try:
+        return 1
+    finally:
+        return 2
+
+print(override())
+
+func failed():
+    try:
+        return 4
+    finally:
+        print("finally error")
+        throw {"pesan": "closing"}
+
+try:
+    print(failed())
+catch err:
+    print(err["pesan"])
