@@ -1,7 +1,7 @@
 #!/bin/sh
 # usage: launcher.sh <runtimeDir> [nusa arguments]
 # `nusa file.ns` and `nusa run file.ns` compile to a cached native binary and run it,
-# like `go run`. Anything the native compiler cannot build falls back to the interpreter.
+# like `go run`. Native build errors stop execution.
 # NusaInterp=1 forces the interpreter. NusaCache overrides the cache directory.
 # `nusa why file.ns` says which engine a program gets and why, without running it.
 # The older spellings NUSA_INTERP, NUSA_CACHE, NUSA_HOME are still read.
@@ -51,8 +51,20 @@ if [ -n "$NusaInterp" ]; then
     explain "interpreter (NusaInterp is set)"
     runInterp "$@"
 fi
-if [ -z "$src" ] || [ ! -f "$src" ] || [ ! -x "$ENGINE" ] || ! command -v cksum >/dev/null 2>&1; then
+if [ -z "$src" ]; then
     runInterp "$@"
+fi
+if [ ! -f "$src" ]; then
+    echo "nusa: file '$src' not found" >&2
+    exit 1
+fi
+if [ ! -x "$ENGINE" ]; then
+    echo "nusa: native engine unavailable: $ENGINE" >&2
+    exit 1
+fi
+if ! command -v cksum >/dev/null 2>&1; then
+    echo "nusa: cksum is required for the native cache" >&2
+    exit 1
 fi
 
 abs="$(cd "$(dirname "$src")" && pwd)/$(basename "$src")"
@@ -110,7 +122,10 @@ stale() {
 }
 
 if stale "$bin"; then
-    mkdir -p "$cache" 2>/dev/null || runInterp "$@"
+    if ! mkdir -p "$cache" 2>/dev/null; then
+        echo "nusa: cannot create native cache: $cache" >&2
+        exit 1
+    fi
     tmp="$bin.$$"
     log="$tmp.log"
     if NusaDeps="$tmp.deps" "$ENGINE" "$DIR/core/main.ns" build "$src" -o "$tmp" >"$log" 2>&1 && [ -x "$tmp" ]; then
@@ -124,8 +139,8 @@ if stale "$bin"; then
         for leftover in "$tmp" "$tmp.s" "$tmp.o" "$tmp.b64" "$tmp.deps" "$log"; do
             [ -e "$leftover" ] && unlink "$leftover"
         done
-        explain "interpreter, $reason"
-        runInterp "$@"
+        echo "$reason" >&2
+        exit 1
     fi
 fi
 explain "native"

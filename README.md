@@ -25,7 +25,7 @@ for i in range(10):
 ./app                       # no runtime, no dependencies
 ```
 
-`nusa main.ns` works like `go run`: the first run compiles, later runs start from the cache until the source or one of its imports changes. The compiler turns `.ns` source into x86-64 or ARM64 machine code — tagged integers, fixed-offset structs for classes, inline caches for field and method lookups — with its own assembler and ELF writer, so no `as`, `ld`, or C compiler is needed, on Linux or in Termux on Android. Programs that use something the compiler does not support yet run in the interpreter; `NusaInterp=1` forces it. `nusa why file.ns` says which engine a program gets and the reason. Native TCP currently accepts numeric IPv4 addresses and `localhost`; `net/http.ns` can serve HTTP natively with sequential handlers and a 1 MiB request header/body limit. Native error responses omit interpreter stack traces. DNS, IPv6, concurrent HTTP handlers, and direct `http_dengar` outside `net/http.ns` remain unsupported by the native backend.
+`nusa main.ns` works like `go run`: the first run compiles, later runs start from the cache until the source or one of its imports changes. The compiler turns `.ns` source into x86-64 or ARM64 machine code — tagged integers, fixed-offset structs for classes, inline caches for field and method lookups — with its own assembler and ELF writer, so no `as`, `ld`, or C compiler is needed, on Linux or in Termux on Android. Native compile errors stop execution; there is no automatic interpreter fallback. Set `NusaInterp=1` only when explicitly running the interpreter. `nusa why file.ns` reports `native` or exits with the compile error. Native TCP currently accepts numeric IPv4 addresses and `localhost`; `net/http.ns` can serve HTTP natively with sequential handlers and a 1 MiB request header/body limit. Native error responses omit interpreter stack traces. DNS, IPv6, concurrent HTTP handlers, and direct `http_dengar` outside `net/http.ns` remain unsupported by the native backend.
 
 ## Benchmarks
 
@@ -113,7 +113,7 @@ import .price as price            # next to this file; ..x is the folder above
 module = impor(name)              # any text, decided while the program runs
 ```
 
-A name is looked up next to the importing file, next to the main script, in every `nusa_packages` folder from there up to the root (this is where `nusa get` puts packages), in each folder of `NusaPath` (colon separated), and finally in the standard library. Each file runs once, the first time it is imported, and every import of it shares the same module. Cycles are fine: a module sees what the other has defined so far. `__name__` is `"__main__"` in the file you run, so `if __name__ == "__main__":` works. Native builds support imports written as `name = impor("literal")` at the top of a file; programs that import in other ways run in the interpreter. See `examples/imports.ns`.
+A name is looked up next to the importing file, next to the main script, in every `nusa_packages` folder from there up to the root (this is where `nusa get` puts packages), in each folder of `NusaPath` (colon separated), and finally in the standard library. Each file runs once, the first time it is imported, and every import of it shares the same module. Cycles are fine: a module sees what the other has defined so far. `__name__` is `"__main__"` in the file you run, so `if __name__ == "__main__":` works. Native builds support imports written as `name = impor("literal")` at the top of a file; other import forms report a native build error. See `examples/imports.ns`.
 
 ### Classes
 
@@ -128,7 +128,7 @@ Single inheritance with `super()`, class attributes, `@property` with `.setter`,
 
 ## Standard library highlights
 
-`runCommand(cmd, args)` spawns a process straight through `fork`/`execve`/`pipe`/`waitpid` in the native backend, with no shell in between — argument lists can't be reinterpreted as shell syntax. File access is `readFile`, `writeFile`, and `fileExists`. `impor()` pulls in another `.ns` file, and the native compiler resolves and inlines it statically at compile time. `gcInfo()` and `gcForce()` use the interpreter's host garbage collector; programs calling them run in the interpreter. Native binaries use a bounded arena and do not reclaim allocations during execution.
+`runCommand(cmd, args)` spawns a process straight through `fork`/`execve`/`pipe`/`waitpid` in the native backend, with no shell in between — argument lists can't be reinterpreted as shell syntax. File access is `readFile`, `writeFile`, and `fileExists`. `impor()` pulls in another `.ns` file, and the native compiler resolves and inlines it statically at compile time. `gcInfo()` and `gcForce()` use the interpreter's host garbage collector; native builds reject them. Native binaries use a bounded arena and do not reclaim allocations during execution.
 
 ## Repository layout
 
