@@ -223,7 +223,7 @@ rtChr:
     test dil, 1
     jz rtChrBad
     sar rdi, 1
-    cmp rdi, 127
+    cmp rdi, 255
     ja rtChrBad
     push rdi
     mov rdi, 24

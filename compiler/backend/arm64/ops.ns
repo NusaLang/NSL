@@ -376,7 +376,7 @@ rtChrBad:
 rtChr:
     tbz x0, 0, rtChrBad
     asr x1, x0, 1
-    cmp x1, 127
+    cmp x1, 255
     b.hi rtChrBad
     stp lr, x1, [sp, -16]!
     mov x0, 24

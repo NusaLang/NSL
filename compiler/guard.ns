@@ -184,6 +184,7 @@ class Prep:
         self.staticNames = {}
         self.propertyGet = {}
         self.propertySet = {}
+        self.shadowedBuiltins = {}
 
     func fresh(self, base):
         self.counter += 1
@@ -344,6 +345,8 @@ class Prep:
         self.staticNames = {}
         self.propertyGet = {}
         self.propertySet = {}
+        self.shadowedBuiltins = {}
+        collectLocals(BlockStmt(stmts), self.shadowedBuiltins)
         self.tables[self.moduleName] = [self.funcSigs, self.classes, self.funcRests, self.funcKw]
         added = []
         for s in stmts:
@@ -686,6 +689,12 @@ class Prep:
             e.operand = self.lowerExpr(e.operand, False)
             return e
         if t == "CALL":
+            if e.callee.type == "IDENT" and e.callee.name in ["print", "cetak", "ord"] and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.shadowedBuiltins) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
+                for arg in e.args:
+                    if arg.type == "CALL" and arg.callee.type == "IDENT" and arg.callee.name == "chr" and not ("chr" in self.funcSigs) and not ("chr" in self.shadowedBuiltins) and (self.outerLocals == None or not ("chr" in self.outerLocals)):
+                        arg.unicodeDirect = True
+                        if e.callee.name == "ord":
+                            e.callee = IdentExpr("nsRtUtf8Ord")
             if e.callee.type == "IDENT" and (e.callee.name == "type" or e.callee.name == "tipe") and not (e.callee.name in self.funcSigs) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
                 e.callee = IdentExpr("nsRtClosureType")
             if e.callee.type == "MEMBER" and e.callee.name in self.propertyGet:
@@ -707,8 +716,12 @@ class Prep:
                 e.callee = IdentExpr(CAMELBUILTINS[e.callee.name])
             if e.callee.type == "IDENT" and (e.callee.name == "gcInfo" or e.callee.name == "gcForce" or e.callee.name == "gc_info" or e.callee.name == "gc_paksa") and not (e.callee.name in self.funcSigs):
                 unsupported("GC native belum didukung")
-            if e.callee.type == "IDENT" and e.callee.name == "chr" and not (e.callee.name in self.funcSigs):
-                if len(e.args) != 1 or e.args[0].type != "NUMBER" or e.args[0].isFloat or e.args[0].big != None or e.args[0].value < 0 or e.args[0].value > 127:
+            if e.callee.type == "IDENT" and e.callee.name == "chr" and not (e.callee.name in self.funcSigs) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
+                if hasattr(e, "unicodeDirect"):
+                    if len(e.args) != 1:
+                        unsupported("jumlah argumen chr")
+                    e.callee = IdentExpr("nsRtUtf8Chr")
+                elif len(e.args) != 1 or e.args[0].type != "NUMBER" or e.args[0].isFloat or e.args[0].big != None or e.args[0].value < 0 or e.args[0].value > 127:
                     unsupported("chr di luar ASCII")
             if e.callee.type == "IDENT" and (e.callee.name == "impor" or e.callee.name == "import") and not hasattr(e, "topImport"):
                 unsupported("impor di luar penugasan tingkat atas")

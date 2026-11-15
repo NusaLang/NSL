@@ -175,4 +175,37 @@ func nsRtFloatToInt(x):
     if f != 0.0 and x < 0.0:
         fl = fl + 1.0
     return nsRtIntFromFloat(fl)
+
+func nsRtUtf8Chr(value):
+    if nsKind(value) != 0 or value < 0 or value > 1114111 or (value >= 55296 and value <= 57343):
+        lempar {"pesan": "chr(): butuh angka"}
+    if value < 128:
+        return chr(value)
+    if value < 2048:
+        return chr(192 + value // 64) + chr(128 + value % 64)
+    if value < 65536:
+        return chr(224 + value // 4096) + chr(128 + (value // 64) % 64) + chr(128 + value % 64)
+    return chr(240 + value // 262144) + chr(128 + (value // 4096) % 64) + chr(128 + (value // 64) % 64) + chr(128 + value % 64)
+
+func nsRtUtf8Ord(value):
+    if nsObjectTag(value) != 2 or len(value) == 0:
+        lempar {"pesan": "ord(): teks kosong"}
+    n = len(value)
+    first = ord(value[0])
+    if first < 128 and n == 1:
+        return first
+    width = 2 if first >= 194 and first < 224 else 3 if first >= 224 and first < 240 else 4 if first >= 240 and first < 245 else 0
+    if n != width:
+        lempar {"pesan": "ord(): butuh satu karakter"}
+    code = first % (32 if width == 2 else 16 if width == 3 else 8)
+    i = 1
+    while i < width:
+        part = ord(value[i])
+        if part < 128 or part > 191:
+            lempar {"pesan": "ord(): teks UTF-8 tidak sah"}
+        code = code * 64 + part - 128
+        i += 1
+    if (width == 2 and code < 128) or (width == 3 and code < 2048) or (width == 4 and code < 65536) or (code >= 55296 and code <= 57343) or code > 1114111:
+        lempar {"pesan": "ord(): teks UTF-8 tidak sah"}
+    return code
 """

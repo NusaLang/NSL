@@ -1,0 +1,2 @@
+print(ord(chr(127)), ord(chr(128)), ord(chr(2048)), ord(chr(65536)), ord(chr(1114111)))
+print(chr(233), chr(8364), chr(128512))
