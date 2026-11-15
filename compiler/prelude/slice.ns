@@ -49,6 +49,11 @@ func nsRtSliceStep(target, start, stop, step):
         lo += step
     return out
 
+func nsRtDynamicSlice(target, start, stop, step):
+    if nsObjectTag(target) == 2:
+        return nsRtUtf8Slice(target, start, stop, step)
+    return nsRtSliceStep(target, start, stop, step)
+
 func nsRtUtf8Slice(target, start, stop, step):
     start = nsRtSliceBound(start)
     stop = nsRtSliceBound(stop)

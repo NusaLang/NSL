@@ -1,0 +1,21 @@
+s = "a" + chr(233) + chr(8364) + chr(128512)
+print(len(s), panjang(s), ord(s[1]), ord(s[2]), ord(s[-1]))
+print(s[1], s[-1], s[1:3], s[::-1], s[3:0:-2])
+print(len([1, 2]), [10, 20][1], [1, 2, 3][1:3])
+for n in [0, 127, 128, 2047, 2048, 65535, 65536, 1114111]:
+    c = chr(n)
+    print(n, ord(c), len(c))
+for n in [-1, 1114112, "x", 55296, 57343]:
+    try:
+        print("chr", n, chr(n))
+    except e:
+        print("chr error", n)
+for value in [None, 123, ""]:
+    try:
+        print("ord", ord(value))
+    except e:
+        print("ord error")
+try:
+    print(s[20])
+except e:
+    print("index error")

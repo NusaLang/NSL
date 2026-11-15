@@ -714,6 +714,8 @@ class Prep:
                 elif arg.type == "CALL" and arg.callee.type == "IDENT" and arg.callee.name == "chr" and not ("chr" in self.funcSigs) and not ("chr" in self.shadowedBuiltins) and (self.outerLocals == None or not ("chr" in self.outerLocals)):
                     arg.unicodeDirect = True
                     e.callee = IdentExpr("nsRtUtf8Len")
+                else:
+                    e.callee = IdentExpr("nsRtDynamicLen")
             if e.callee.type == "IDENT" and e.callee.name in ["print", "cetak", "ord"] and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.shadowedBuiltins) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
                 for arg in e.args:
                     if e.callee.name == "print" or e.callee.name == "cetak":
@@ -844,9 +846,7 @@ class Prep:
             if e.target.type == "STRING":
                 e.target.unicodeDirect = True
                 return CallExpr(IdentExpr("nsRtUtf8Index"), [self.lowerExpr(e.target, False), self.lowerExpr(e.index, False)])
-            e.target = self.lowerExpr(e.target, False)
-            e.index = self.lowerExpr(e.index, False)
-            return e
+            return CallExpr(IdentExpr("nsRtDynamicIndex"), [self.lowerExpr(e.target, False), self.lowerExpr(e.index, False)])
         if t == "SLICE":
             if e.target.type == "STRING":
                 e.target.unicodeDirect = True
@@ -855,16 +855,11 @@ class Prep:
                 stop = self.lowerExpr(e.stop, False) if e.stop != None else astModule.NullExpr()
                 step = self.lowerExpr(e.step, False) if e.step != None else NumberExpr(1, False)
                 return CallExpr(IdentExpr("nsRtUtf8Slice"), [target, start, stop, step])
-            if e.step != None:
-                target = self.lowerExpr(e.target, False)
-                start = self.lowerExpr(e.start, False) if e.start != None else astModule.NullExpr()
-                stop = self.lowerExpr(e.stop, False) if e.stop != None else astModule.NullExpr()
-                step = self.lowerExpr(e.step, False)
-                return CallExpr(IdentExpr("nsRtSliceStep"), [target, start, stop, step])
-            e.target = self.lowerExpr(e.target, False)
-            e.start = self.lowerExpr(e.start, False)
-            e.stop = self.lowerExpr(e.stop, False)
-            return e
+            target = self.lowerExpr(e.target, False)
+            start = self.lowerExpr(e.start, False) if e.start != None else astModule.NullExpr()
+            stop = self.lowerExpr(e.stop, False) if e.stop != None else astModule.NullExpr()
+            step = self.lowerExpr(e.step, False) if e.step != None else NumberExpr(1, False)
+            return CallExpr(IdentExpr("nsRtDynamicSlice"), [target, start, stop, step])
         if t == "LIST":
             k = 0
             for el in e.elements:
@@ -893,7 +888,11 @@ class Prep:
                 return self.propertyWrite(e)
             if e.target.type == "IDENT" and ((e.target.name in self.funcSigs) or (e.target.name in self.classes)):
                 unsupported("nama fungsi atau kelas '" + e.target.name + "' diisi ulang")
-            e.target = self.lowerExpr(e.target, False)
+            if e.target.type == "INDEX":
+                e.target.target = self.lowerExpr(e.target.target, False)
+                e.target.index = self.lowerExpr(e.target.index, False)
+            else:
+                e.target = self.lowerExpr(e.target, False)
             e.value = self.lowerExpr(e.value, False)
             return e
         if t == "MEMBER":

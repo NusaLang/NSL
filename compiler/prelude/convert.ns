@@ -220,6 +220,17 @@ func nsRtUtf8Len(value):
         i += 1
     return count
 
+func nsRtDynamicLen(value):
+    if nsObjectTag(value) == 2:
+        return nsRtUtf8Len(value)
+    return len(value)
+
+func nsRtDynamicIndex(value, index):
+    if nsObjectTag(value) == 2:
+        return nsRtUtf8Index(value, index)
+    return value[index]
+
+
 func nsRtUtf8Index(value, index):
     count = nsRtUtf8Len(value)
     if index < 0:
