@@ -1,0 +1,3 @@
+print("é" + "€", "😀" * 2)
+print("é" == "é", "é" < "€", "é" in "aéb")
+print("é" if True else "€", not "é")
