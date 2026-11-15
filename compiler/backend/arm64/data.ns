@@ -1,4 +1,19 @@
 DATA = """.align 8
+strTcpLocalhost: .quad 2
+ .quad 9
+ .ascii "localhost"
+.align 8
+strTcpBad: .quad 2
+ .quad 22
+ .ascii "tcp: argumen tidak sah"
+.align 8
+strTcpFail: .quad 2
+ .quad 18
+ .ascii "tcp_konek(): gagal"
+.align 8
+strTcpEmpty: .quad 2
+ .quad 0
+.align 8
 strIsRange: .quad 2
  .quad 7
  .ascii "isRange"

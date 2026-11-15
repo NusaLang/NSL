@@ -1,0 +1,222 @@
+NETWORK_RUNTIME = """rtTcpConnect:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 16
+    mov r12, rdi
+    mov r13, rsi
+    test r12b, 1
+    jnz rtTcpConnectBad
+    cmp r12, 4
+    jbe rtTcpConnectBad
+    cmp qword ptr [r12], 2
+    jne rtTcpConnectBad
+    test r13b, 1
+    jz rtTcpConnectBad
+    sar r13, 1
+    cmp r13, 1
+    jb rtTcpConnectBad
+    cmp r13, 65535
+    ja rtTcpConnectBad
+    mov qword ptr [rsp], 2
+    mov qword ptr [rsp+8], 0
+    mov rax, r13
+    shr rax, 8
+    mov [rsp+2], al
+    mov [rsp+3], r13b
+    mov rdi, r12
+    lea rsi, [strTcpLocalhost]
+    call rtEq
+    test rax, rax
+    jz rtTcpIpParse
+    mov dword ptr [rsp+4], 0x0100007f
+    jmp rtTcpSocket
+rtTcpIpParse:
+    lea r8, [r12+16]
+    mov r9, [r12+8]
+    add r9, r8
+    xor r10, r10
+    xor r11, r11
+    xor r15, r15
+rtTcpIpLoop:
+    cmp r8, r9
+    jae rtTcpIpEnd
+    movzx eax, byte ptr [r8]
+    inc r8
+    cmp al, 46
+    je rtTcpIpDot
+    cmp al, 48
+    jb rtTcpConnectBad
+    cmp al, 57
+    ja rtTcpConnectBad
+    imul r10, r10, 10
+    sub eax, 48
+    add r10, rax
+    cmp r10, 255
+    ja rtTcpConnectBad
+    inc r15
+    cmp r15, 3
+    ja rtTcpConnectBad
+    jmp rtTcpIpLoop
+rtTcpIpDot:
+    test r15, r15
+    jz rtTcpConnectBad
+    cmp r11, 3
+    jae rtTcpConnectBad
+    lea rbx, [rsp+4]
+    add rbx, r11
+    mov [rbx], r10b
+    inc r11
+    xor r10, r10
+    xor r15, r15
+    jmp rtTcpIpLoop
+rtTcpIpEnd:
+    cmp r11, 3
+    jne rtTcpConnectBad
+    test r15, r15
+    jz rtTcpConnectBad
+    mov [rsp+7], r10b
+rtTcpSocket:
+    mov eax, 41
+    mov edi, 2
+    mov esi, 1
+    xor edx, edx
+    syscall
+    test rax, rax
+    js rtTcpConnectFail
+    mov r14, rax
+    mov eax, 42
+    mov rdi, r14
+    mov rsi, rsp
+    mov edx, 16
+    syscall
+    test rax, rax
+    jns rtTcpConnectOk
+    mov eax, 3
+    mov rdi, r14
+    syscall
+    jmp rtTcpConnectFail
+rtTcpConnectOk:
+    lea rax, [r14*2+1]
+    add rsp, 16
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+rtTcpConnectBad:
+    lea rbx, [strTcpBad]
+    jmp rtTcpConnectError
+rtTcpConnectFail:
+    lea rbx, [strTcpFail]
+rtTcpConnectError:
+    add rsp, 16
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    mov rdi, rbx
+    pop rbx
+    jmp rtFail
+rtTcpSend:
+    test dil, 1
+    jz rtTcpArgBad
+    test sil, 1
+    jnz rtTcpArgBad
+    cmp rsi, 4
+    jbe rtTcpArgBad
+    cmp qword ptr [rsi], 2
+    jne rtTcpArgBad
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rdi
+    sar r12, 1
+    lea r13, [rsi+16]
+    mov r14, [rsi+8]
+    mov r15, r14
+rtTcpSendLoop:
+    test r14, r14
+    jz rtTcpSendDone
+    mov eax, 44
+    mov rdi, r12
+    mov rsi, r13
+    mov rdx, r14
+    mov r10, 0x4000
+    xor r8d, r8d
+    xor r9d, r9d
+    syscall
+    test rax, rax
+    jle rtTcpSendFail
+    add r13, rax
+    sub r14, rax
+    jmp rtTcpSendLoop
+rtTcpSendDone:
+    mov rax, r15
+    lea rax, [rax*2+1]
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    ret
+rtTcpSendFail:
+    mov rax, -1
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    ret
+rtTcpRecv:
+    test dil, 1
+    jz rtTcpArgBad
+    test sil, 1
+    jz rtTcpArgBad
+    sar rsi, 1
+    cmp rsi, 0
+    jle rtTcpEmpty
+    push r12
+    push r13
+    mov r12, rdi
+    sar r12, 1
+    mov r13, rsi
+    mov rdi, r13
+    call rtStrNew
+    push rax
+    mov rdi, r12
+    lea rsi, [rax+16]
+    mov rdx, r13
+    xor eax, eax
+    syscall
+    pop rdx
+    test rax, rax
+    jle rtTcpRecvEmpty
+    mov [rdx+8], rax
+    mov rax, rdx
+    pop r13
+    pop r12
+    ret
+rtTcpRecvEmpty:
+    pop r13
+    pop r12
+rtTcpEmpty:
+    lea rax, [strTcpEmpty]
+    ret
+rtTcpClose:
+    test dil, 1
+    jz rtTcpArgBad
+    sar rdi, 1
+    test rdi, rdi
+    js rtTcpCloseDone
+    mov eax, 3
+    syscall
+rtTcpCloseDone:
+    xor eax, eax
+    ret
+rtTcpArgBad:
+    lea rdi, [strTcpBad]
+    jmp rtFail
+"""

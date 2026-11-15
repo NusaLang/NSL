@@ -2496,6 +2496,22 @@ class X86_64Compiler:
                 self.emit("mov rax, " + self.addr("modobj" + str(idx), False))
             else:
                 fail("impor() with a non-literal or unresolved path is not supported in --native builds")
+        elif name in ["tcp_konek", "tcp_kirim", "tcp_terima"]:
+            if len(args) != 2:
+                fail("jumlah argumen " + name)
+            self.genExpr(args[0])
+            self.emit("push rax")
+            self.genExpr(args[1])
+            self.emit("mov rsi, rax")
+            self.emit("pop rdi")
+            helper = "rtTcpConnect" if name == "tcp_konek" else "rtTcpSend" if name == "tcp_kirim" else "rtTcpRecv"
+            self.emit("call " + helper)
+        elif name == "tcp_tutup":
+            if len(args) != 1:
+                fail("jumlah argumen tcp_tutup")
+            self.genExpr(args[0])
+            self.emit("mov rdi, rax")
+            self.emit("call rtTcpClose")
         elif name == "goHttpGet":
             self.usesGoBridge = True
             self.genExpr(args[0])

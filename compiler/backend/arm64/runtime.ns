@@ -26,6 +26,7 @@ ioMod = loadSubmodule("io.ns")
 opsMod = loadSubmodule("ops.ns")
 oopMod = loadSubmodule("oop.ns")
 dataMod = loadSubmodule("data.ns")
+networkMod = loadSubmodule("network.ns")
 
 RUNTIME = (
     allocMod.ALLOC_RUNTIME +
@@ -36,7 +37,8 @@ RUNTIME = (
     arithMod.ARITH_RUNTIME +
     ioMod.IO_RUNTIME +
     opsMod.OPS_RUNTIME +
-    oopMod.OOP_RUNTIME
+    oopMod.OOP_RUNTIME +
+    networkMod.NETWORK_RUNTIME
 )
 
 DATA = dataMod.DATA

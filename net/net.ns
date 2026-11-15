@@ -1,7 +1,14 @@
-tcpConnect = tcp_konek
-tcpSend = tcp_kirim
-tcpReceive = tcp_terima
-tcpClose = tcp_tutup
+func tcpConnect(host, port):
+    return tcp_konek(host, port)
+
+func tcpSend(fd, data):
+    return tcp_kirim(fd, data)
+
+func tcpReceive(fd, size):
+    return tcp_terima(fd, size)
+
+func tcpClose(fd):
+    return tcp_tutup(fd)
 
 class Address:
     func constructor(self, host = "127.0.0.1", port = 80):

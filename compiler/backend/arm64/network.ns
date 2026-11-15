@@ -1,0 +1,208 @@
+NETWORK_RUNTIME = """rtTcpConnect:
+    stp x19, x20, [sp, -16]!
+    stp x21, x22, [sp, -16]!
+    stp x23, x24, [sp, -16]!
+    stp x25, x26, [sp, -16]!
+    stp x27, lr, [sp, -16]!
+    sub sp, sp, 16
+    mov x19, x0
+    mov x20, x1
+    tbnz x19, 0, rtTcpConnectBad
+    cmp x19, 4
+    b.ls rtTcpConnectBad
+    ldr x2, [x19]
+    cmp x2, 2
+    b.ne rtTcpConnectBad
+    tbz x20, 0, rtTcpConnectBad
+    asr x20, x20, 1
+    cmp x20, 1
+    b.lt rtTcpConnectBad
+    ldr x2, =65535
+    cmp x20, x2
+    b.hi rtTcpConnectBad
+    mov x2, 2
+    str x2, [sp]
+    str xzr, [sp, 8]
+    lsr x2, x20, 8
+    strb w2, [sp, 2]
+    strb w20, [sp, 3]
+    mov x0, x19
+    ldr x1, =strTcpLocalhost
+    bl rtEq
+    cbz x0, rtTcpIpParse
+    mov w2, 127
+    strb w2, [sp, 4]
+    mov w2, 1
+    strb w2, [sp, 7]
+    b rtTcpSocket
+rtTcpIpParse:
+    add x22, x19, 16
+    ldr x23, [x19, 8]
+    add x23, x23, x22
+    mov x24, 0
+    mov x25, 0
+    mov x26, 0
+    add x27, sp, 4
+rtTcpIpLoop:
+    cmp x22, x23
+    b.hs rtTcpIpEnd
+    ldrb w2, [x22], 1
+    cmp w2, 46
+    b.eq rtTcpIpDot
+    cmp w2, 48
+    b.lt rtTcpConnectBad
+    cmp w2, 57
+    b.gt rtTcpConnectBad
+    mov x3, 10
+    mul x24, x24, x3
+    sub w2, w2, 48
+    add x24, x24, x2
+    cmp x24, 255
+    b.hi rtTcpConnectBad
+    add x26, x26, 1
+    cmp x26, 3
+    b.hi rtTcpConnectBad
+    b rtTcpIpLoop
+rtTcpIpDot:
+    cbz x26, rtTcpConnectBad
+    cmp x25, 3
+    b.hs rtTcpConnectBad
+    add x2, x27, x25
+    strb w24, [x2]
+    add x25, x25, 1
+    mov x24, 0
+    mov x26, 0
+    b rtTcpIpLoop
+rtTcpIpEnd:
+    cmp x25, 3
+    b.ne rtTcpConnectBad
+    cbz x26, rtTcpConnectBad
+    strb w24, [sp, 7]
+rtTcpSocket:
+    mov x0, 2
+    mov x1, 1
+    mov x2, 0
+    mov x8, 198
+    svc #0
+    cmp x0, 0
+    b.lt rtTcpConnectFail
+    mov x21, x0
+    mov x1, sp
+    mov x2, 16
+    mov x8, 203
+    svc #0
+    cmp x0, 0
+    b.ge rtTcpConnectOk
+    mov x0, x21
+    mov x8, 57
+    svc #0
+    b rtTcpConnectFail
+rtTcpConnectOk:
+    lsl x0, x21, 1
+    add x0, x0, 1
+    add sp, sp, 16
+    ldp x27, lr, [sp], 16
+    ldp x25, x26, [sp], 16
+    ldp x23, x24, [sp], 16
+    ldp x21, x22, [sp], 16
+    ldp x19, x20, [sp], 16
+    ret
+rtTcpConnectBad:
+    ldr x0, =strTcpBad
+    b rtTcpConnectError
+rtTcpConnectFail:
+    ldr x0, =strTcpFail
+rtTcpConnectError:
+    add sp, sp, 16
+    ldp x27, lr, [sp], 16
+    ldp x25, x26, [sp], 16
+    ldp x23, x24, [sp], 16
+    ldp x21, x22, [sp], 16
+    ldp x19, x20, [sp], 16
+    b rtFail
+rtTcpSend:
+    tbz x0, 0, rtTcpArgBad
+    tbnz x1, 0, rtTcpArgBad
+    cmp x1, 4
+    b.ls rtTcpArgBad
+    ldr x2, [x1]
+    cmp x2, 2
+    b.ne rtTcpArgBad
+    stp x19, x20, [sp, -16]!
+    stp x21, x22, [sp, -16]!
+    mov x19, x0
+    asr x19, x19, 1
+    add x20, x1, 16
+    ldr x21, [x1, 8]
+    mov x22, x21
+rtTcpSendLoop:
+    cbz x21, rtTcpSendDone
+    mov x0, x19
+    mov x1, x20
+    mov x2, x21
+    mov x3, 0x4000
+    mov x4, 0
+    mov x5, 0
+    mov x8, 206
+    svc #0
+    cmp x0, 0
+    b.le rtTcpSendFail
+    add x20, x20, x0
+    sub x21, x21, x0
+    b rtTcpSendLoop
+rtTcpSendDone:
+    lsl x0, x22, 1
+    add x0, x0, 1
+    b rtTcpSendReturn
+rtTcpSendFail:
+    mov x0, -1
+rtTcpSendReturn:
+    ldp x21, x22, [sp], 16
+    ldp x19, x20, [sp], 16
+    ret
+rtTcpRecv:
+    tbz x0, 0, rtTcpArgBad
+    tbz x1, 0, rtTcpArgBad
+    asr x1, x1, 1
+    cmp x1, 0
+    b.le rtTcpEmpty
+    stp x19, x20, [sp, -16]!
+    stp x21, lr, [sp, -16]!
+    asr x19, x0, 1
+    mov x20, x1
+    mov x0, x20
+    bl rtStrNew
+    mov x21, x0
+    mov x0, x19
+    add x1, x21, 16
+    mov x2, x20
+    mov x8, 63
+    svc #0
+    cmp x0, 0
+    b.le rtTcpRecvEmpty
+    str x0, [x21, 8]
+    mov x0, x21
+    b rtTcpRecvReturn
+rtTcpRecvEmpty:
+    ldr x0, =strTcpEmpty
+rtTcpRecvReturn:
+    ldp x21, lr, [sp], 16
+    ldp x19, x20, [sp], 16
+    ret
+rtTcpEmpty:
+    ldr x0, =strTcpEmpty
+    ret
+rtTcpClose:
+    tbz x0, 0, rtTcpArgBad
+    asr x0, x0, 1
+    cmp x0, 0
+    b.lt rtTcpCloseDone
+    mov x8, 57
+    svc #0
+rtTcpCloseDone:
+    mov x0, 0
+    ret
+rtTcpArgBad:
+    ldr x0, =strTcpBad
+    b rtFail
+"""
