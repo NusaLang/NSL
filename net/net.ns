@@ -65,7 +65,7 @@ class NetworkBuffer:
         return self.length()
 
     func cari(self, sep):
-        return self.find(sep)
+        return self.data.find(sep)
 
     func intip(self, n = 0):
         return self.peek(n)
@@ -226,46 +226,46 @@ func openConnection(host, port):
 
 bukaKoneksi = openConnection
 
+func netEmailReadReply(conn):
+    return conn.receive(4096)
+
+func netEmailCheckOk(resp):
+    if len(resp) >= 3:
+        c = resp[0]
+        return c == "2" or c == "3"
+    return False
+
+func netEmailSendAndCheck(conn, cmd):
+    if conn.sendLine(cmd) < 0:
+        return False
+    r = netEmailReadReply(conn)
+    return netEmailCheckOk(r)
+
 func sendEmail(host, port, fromAddr, toAddr, subject, body):
     conn = connect(host, port)
     if conn == None:
         return False
 
-    func readReply():
-        return conn.receive(4096)
-
-    func checkOk(resp):
-        if len(resp) >= 3:
-            c = resp[0]
-            return (c == "2" or c == "3")
-        return False
-
-    func sendAndCheck(cmd):
-        if conn.sendLine(cmd) < 0:
-            return False
-        r = readReply()
-        return checkOk(r)
-
-    greeting = readReply()
-    if not checkOk(greeting):
+    greeting = netEmailReadReply(conn)
+    if not netEmailCheckOk(greeting):
         conn.close()
         return False
 
-    if not sendAndCheck("EHLO nusantara"):
+    if not netEmailSendAndCheck(conn, "EHLO nusantara"):
         conn.close()
         return False
-    if not sendAndCheck("MAIL FROM:<" + fromAddr + ">"):
+    if not netEmailSendAndCheck(conn, "MAIL FROM:<" + fromAddr + ">"):
         conn.close()
         return False
-    if not sendAndCheck("RCPT TO:<" + toAddr + ">"):
+    if not netEmailSendAndCheck(conn, "RCPT TO:<" + toAddr + ">"):
         conn.close()
         return False
-    if not sendAndCheck("DATA"):
+    if not netEmailSendAndCheck(conn, "DATA"):
         conn.close()
         return False
 
     msg = "From: " + fromAddr + "\r\nTo: " + toAddr + "\r\nSubject: " + subject + "\r\n\r\n" + body + "\r\n."
-    ok = sendAndCheck(msg)
+    ok = netEmailSendAndCheck(conn, msg)
 
     conn.sendLine("QUIT")
     conn.close()
