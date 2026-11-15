@@ -242,12 +242,16 @@ func modTidy():
     writeManifest("nusa-l.json", lock)
     print("nusa_packages/ sinkron dengan nusa.json (" + str(len(deps)) + " dependensi)")
 
-func start(args):
+func startEntry():
     manifest = readManifest("nusa.json")
     scripts = manifest["scripts"] if "scripts" in manifest else {}
     entry = scripts["start"] if "start" in scripts else (manifest["main"] if "main" in manifest else None)
     if entry == None:
         fail("nusa.json tidak punya scripts.start atau main")
+    return entry
+
+func start(args):
+    entry = startEntry()
     guarded(lambda: exec(readSource(entry, False), False, False))
 
 func doBuild(entry, out, isNative, pack = False):
@@ -400,6 +404,9 @@ func main():
             sys.exit(0)
         elif a == "start":
             start(args)
+            sys.exit(0)
+        elif a == "resolve-start":
+            print(startEntry())
             sys.exit(0)
         elif a == "repl":
             mode = "repl"

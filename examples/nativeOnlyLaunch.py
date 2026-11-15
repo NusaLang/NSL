@@ -1,5 +1,6 @@
 """Check native-only launch and an external .ns module: python3 examples/nativeOnlyLaunch.py."""
 import os
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -24,9 +25,18 @@ with tempfile.TemporaryDirectory(prefix="nusa-community-") as temp:
     run = subprocess.run([str(root / "nusa"), str(entry)], cwd=root, env=env, capture_output=True, text=True, timeout=35)
     assert run.returncode == 0 and run.stdout == "Halo Nopal\n", run
 
+    manifest = directory / "nusa.json"
+    manifest.write_text(json.dumps({"scripts": {"start": "main.ns"}}))
+    started = subprocess.run([str(root / "nusa"), "start"], cwd=directory, env=env, capture_output=True, text=True, timeout=35)
+    assert started.returncode == 0 and started.stdout == "Halo Nopal\n", started
+
     for arguments in (["why", str(unsupported)], [str(unsupported)], ["run", str(unsupported)]):
         rejected = subprocess.run([str(root / "nusa"), *arguments], cwd=root, env=env, capture_output=True, text=True, timeout=35)
         assert rejected.returncode != 0 and "functionNeverDefined" in rejected.stderr and "interpreter ran" not in rejected.stdout, rejected
+
+    manifest.write_text(json.dumps({"scripts": {"start": "unsupported.ns"}}))
+    rejected = subprocess.run([str(root / "nusa"), "start"], cwd=directory, env=env, capture_output=True, text=True, timeout=35)
+    assert rejected.returncode != 0 and "functionNeverDefined" in rejected.stderr and "interpreter ran" not in rejected.stdout, rejected
 
     env["NusaInterp"] = "1"
     interpreted = subprocess.run([str(root / "nusa"), str(entry)], cwd=root, env=env, capture_output=True, text=True, timeout=35)

@@ -51,6 +51,19 @@ if [ -n "$NusaInterp" ]; then
     explain "interpreter (NusaInterp is set)"
     runInterp "$@"
 fi
+if [ "$1" = "start" ]; then
+    if [ ! -x "$ENGINE" ]; then
+        echo "nusa: native engine unavailable: $ENGINE" >&2
+        exit 1
+    fi
+    entry="$("$ENGINE" "$DIR/core/main.ns" resolve-start)" || exit 1
+    case "$entry" in
+        *.ns) ;;
+        *) echo "nusa: scripts.start or main must name a .ns file" >&2; exit 1 ;;
+    esac
+    shift
+    exec sh "$DIR/core/launcher.sh" "$DIR" "$entry" "$@"
+fi
 if [ -z "$src" ]; then
     runInterp "$@"
 fi
