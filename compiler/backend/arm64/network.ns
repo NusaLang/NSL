@@ -205,4 +205,119 @@ rtTcpCloseDone:
 rtTcpArgBad:
     ldr x0, =strTcpBad
     b rtFail
+rtTcpListen:
+    tbz x0, 0, rtTcpListenBad
+    asr x19, x0, 1
+    cmp x19, 1
+    b.lt rtTcpListenBad
+    ldr x2, =65535
+    cmp x19, x2
+    b.hi rtTcpListenBad
+    stp x19, lr, [sp, -16]!
+    sub sp, sp, 32
+    mov x2, 2
+    str x2, [sp]
+    str xzr, [sp, 8]
+    mov x2, 1
+    str x2, [sp, 16]
+    lsr x2, x19, 8
+    strb w2, [sp, 2]
+    strb w19, [sp, 3]
+    mov x0, 2
+    mov x1, 1
+    mov x2, 0
+    mov x8, 198
+    svc #0
+    cmp x0, 0
+    b.lt rtTcpListenFail
+    mov x19, x0
+    mov x1, 1
+    mov x2, 2
+    add x3, sp, 16
+    mov x4, 4
+    mov x8, 208
+    svc #0
+    mov x0, x19
+    mov x1, sp
+    mov x2, 16
+    mov x8, 200
+    svc #0
+    cmp x0, 0
+    b.lt rtTcpListenClose
+    mov x0, x19
+    mov x1, 16
+    mov x8, 201
+    svc #0
+    cmp x0, 0
+    b.lt rtTcpListenClose
+    lsl x0, x19, 1
+    add x0, x0, 1
+    add sp, sp, 32
+    ldp x19, lr, [sp], 16
+    ret
+rtTcpListenClose:
+    mov x0, x19
+    mov x8, 57
+    svc #0
+rtTcpListenFail:
+    add sp, sp, 32
+    ldp x19, lr, [sp], 16
+rtTcpListenBad:
+    ldr x0, =strHttpFail
+    b rtFail
+rtTcpAccept:
+    tbz x0, 0, rtTcpArgBad
+    asr x0, x0, 1
+    mov x1, 0
+    mov x2, 0
+    mov x3, 0
+    mov x8, 242
+    svc #0
+    cmp x0, 0
+    b.lt rtTcpListenBad
+    lsl x0, x0, 1
+    add x0, x0, 1
+    ret
+rtTcpPeer:
+    tbz x0, 0, rtTcpArgBad
+    stp x19, x20, [sp, -16]!
+    stp x21, lr, [sp, -16]!
+    sub sp, sp, 32
+    mov w2, 16
+    str w2, [sp, 16]
+    asr x0, x0, 1
+    mov x1, sp
+    add x2, sp, 16
+    mov x8, 205
+    svc #0
+    cmp x0, 0
+    b.lt rtTcpPeerEmpty
+    add x19, sp, 4
+    mov x20, 0
+    ldr x21, =strTcpEmpty
+rtTcpPeerLoop:
+    cbz x20, rtTcpPeerNumber
+    mov x0, x21
+    ldr x1, =strTcpDot
+    bl rtConcat
+    mov x21, x0
+rtTcpPeerNumber:
+    ldrb w0, [x19, x20]
+    bl rtIntStr
+    mov x1, x0
+    mov x0, x21
+    bl rtConcat
+    mov x21, x0
+    add x20, x20, 1
+    cmp x20, 4
+    b.lo rtTcpPeerLoop
+    mov x0, x21
+    b rtTcpPeerDone
+rtTcpPeerEmpty:
+    ldr x0, =strTcpEmpty
+rtTcpPeerDone:
+    add sp, sp, 32
+    ldp x21, lr, [sp], 16
+    ldp x19, x20, [sp], 16
+    ret
 """

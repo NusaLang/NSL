@@ -219,4 +219,122 @@ rtTcpCloseDone:
 rtTcpArgBad:
     lea rdi, [strTcpBad]
     jmp rtFail
+rtTcpListen:
+    test dil, 1
+    jz rtTcpListenBad
+    sar rdi, 1
+    cmp rdi, 1
+    jb rtTcpListenBad
+    cmp rdi, 65535
+    ja rtTcpListenBad
+    push r12
+    sub rsp, 32
+    mov qword ptr [rsp], 2
+    mov qword ptr [rsp+8], 0
+    mov qword ptr [rsp+16], 1
+    mov rax, rdi
+    shr rax, 8
+    mov [rsp+2], al
+    mov [rsp+3], dil
+    mov eax, 41
+    mov edi, 2
+    mov esi, 1
+    xor edx, edx
+    syscall
+    test rax, rax
+    js rtTcpListenFail
+    mov r12, rax
+    mov eax, 54
+    mov rdi, r12
+    mov esi, 1
+    mov edx, 2
+    lea r10, [rsp+16]
+    mov r8d, 4
+    syscall
+    mov eax, 49
+    mov rdi, r12
+    mov rsi, rsp
+    mov edx, 16
+    syscall
+    test rax, rax
+    js rtTcpListenClose
+    mov eax, 50
+    mov rdi, r12
+    mov esi, 16
+    syscall
+    test rax, rax
+    js rtTcpListenClose
+    lea rax, [r12*2+1]
+    add rsp, 32
+    pop r12
+    ret
+rtTcpListenClose:
+    mov eax, 3
+    mov rdi, r12
+    syscall
+rtTcpListenFail:
+    add rsp, 32
+    pop r12
+rtTcpListenBad:
+    lea rdi, [strHttpFail]
+    jmp rtFail
+rtTcpAccept:
+    test dil, 1
+    jz rtTcpArgBad
+    sar rdi, 1
+    mov eax, 43
+    xor esi, esi
+    xor edx, edx
+    syscall
+    test rax, rax
+    js rtTcpListenBad
+    lea rax, [rax*2+1]
+    ret
+rtTcpPeer:
+    test dil, 1
+    jz rtTcpArgBad
+    push r12
+    push r13
+    push r14
+    sub rsp, 32
+    mov dword ptr [rsp+16], 16
+    sar rdi, 1
+    mov eax, 52
+    mov rsi, rsp
+    lea rdx, [rsp+16]
+    syscall
+    test rax, rax
+    js rtTcpPeerEmpty
+    lea r13, [strTcpEmpty]
+    xor r12, r12
+rtTcpPeerLoop:
+    test r12, r12
+    jz rtTcpPeerNumber
+    mov rdi, r13
+    lea rsi, [strTcpDot]
+    call rtConcat
+    mov r13, rax
+rtTcpPeerNumber:
+    lea r14, [rsp+4]
+    add r14, r12
+    movzx edi, byte ptr [r14]
+    lea rdi, [rdi*2+1]
+    call rtIntStr
+    mov rdi, r13
+    mov rsi, rax
+    call rtConcat
+    mov r13, rax
+    inc r12
+    cmp r12, 4
+    jb rtTcpPeerLoop
+    mov rax, r13
+    jmp rtTcpPeerDone
+rtTcpPeerEmpty:
+    lea rax, [strTcpEmpty]
+rtTcpPeerDone:
+    add rsp, 32
+    pop r14
+    pop r13
+    pop r12
+    ret
 """

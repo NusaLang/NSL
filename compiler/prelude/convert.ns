@@ -235,6 +235,9 @@ func nsRtHasAttr(value, name):
         lempar {"pesan": "hasattr(): tipe argumen salah"}
     return nsObjectTag(value) == 4 and name in value
 
+func nsRtPlainMap(value):
+    return nsObjectTag(value) == 4
+
 
 func nsRtUtf8Index(value, index):
     count = nsRtUtf8Len(value)

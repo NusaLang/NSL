@@ -190,6 +190,9 @@ class Prep:
         self.counter += 1
         return "__" + base + str(self.counter)
 
+    func isHttpModule(self):
+        return self.filePath != None and (self.filePath == "net/http.ns" or self.filePath.endswith("/net/http.ns"))
+
     func selfAssigns(self, node, field):
         if node == None or not hasattr(node, "type"):
             return False
@@ -709,6 +712,12 @@ class Prep:
             e.operand = self.lowerExpr(e.operand, False)
             return e
         if t == "CALL":
+            if e.callee.type == "IDENT" and e.callee.name == "httpIsMap" and self.isHttpModule():
+                e.callee = IdentExpr("nsRtPlainMap")
+            if e.callee.type == "IDENT" and e.callee.name == "http_dengar" and not ("http_dengar" in self.funcSigs) and not ("http_dengar" in self.shadowedBuiltins):
+                if not self.isHttpModule():
+                    unsupported("http_dengar di luar net/http.ns")
+                e.callee = IdentExpr("nativeHttpListen")
             if e.callee.type == "IDENT" and e.callee.name == "hasattr" and not ("hasattr" in self.funcSigs) and not ("hasattr" in self.shadowedBuiltins) and (self.outerLocals == None or not ("hasattr" in self.outerLocals)):
                 if len(e.args) != 2:
                     unsupported("jumlah argumen hasattr")

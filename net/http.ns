@@ -1,8 +1,17 @@
 net = impor("net")
+json = impor("../crypto/json.ns")
 
-httpListen = http_dengar
-jsonDecode = json_decode
-jsonEncode = json_encode
+func httpListen(port, handler):
+    return http_dengar(port, handler)
+
+func jsonDecode(value):
+    return json.parse(value)
+
+func jsonEncode(value):
+    return json.stringifyCompact(value)
+
+func httpIsMap(value):
+    return type(value) == "peta" or type(value) == "dict"
 
 httpStatusCodes = {
     "100": "Continue",
@@ -449,7 +458,7 @@ func parseHttpRequest(raw):
                 hdr.set(b[:colon].strip(), b[colon + 1:].strip())
         i += 1
 
-    return HttpRequest(method, path, hdr, body, ver)
+    return HttpRequest(method, path, hdr.allOriginal(), body, ver)
 
 parsePermintaanHttp = parseHttpRequest
 
@@ -582,7 +591,7 @@ class HttpClient:
             code = respDummy.status
 
             if (code == 301 or code == 302 or code == 303 or code == 307 or code == 308) and respDummy.header.has("location"):
-                newLoc = respDummy.header.get("location")
+                newLoc = respDummy.header.get("location", "")
                 conn.close()
                 targetUrl = joinUrl(targetUrl, newLoc)
                 if code == 303 or ((code == 301 or code == 302) and method != "HEAD"):
@@ -710,7 +719,7 @@ class HttpServer:
             req = HttpRequest(
                 rawReq["metode"],
                 rawPath,
-                hdr,
+                hdr.allOriginal(),
                 rawReq["tubuh"]
             )
             req.ip = rawReq["ip"]
@@ -721,7 +730,7 @@ class HttpServer:
 
             if type(resp) == "string" or type(resp) == "str" or type(resp) == "teks":
                 resp = HttpResponse(200, "OK", {"Content-Type": "text/plain"}, resp)
-            elif type(resp) == "peta" or type(resp) == "dict":
+            elif httpIsMap(resp):
                 if "status" in resp and "tubuh" in resp:
                     return resp
                 resp = HttpResponse(200, "OK", {"Content-Type": "application/json"}, jsonEncode(resp))
@@ -738,6 +747,52 @@ class HttpServer:
         self.listen(port, directHandler)
 
 ServerHTTP = HttpServer
+
+func nativeHttpListen(port, handler):
+    listener = TcpListen(port)
+    while True:
+        fd = TcpAccept(listener)
+        try:
+            raw = ""
+            while raw.find("\r\n\r\n") == -1 and raw.find("\n\n") == -1:
+                chunk = net.tcpReceive(fd, 4096)
+                if chunk == "":
+                    break
+                raw += chunk
+                if nsRtRawByteLen(raw) > 1048576:
+                    lempar "HTTP header terlalu besar"
+            parsedRequest = parseHttpRequest(raw)
+            contentLength = int(parsedRequest.header.get("Content-Length", "0"))
+            if contentLength < 0 or contentLength > 1048576:
+                lempar "HTTP body terlalu besar"
+            while nsRtRawByteLen(parsedRequest.body) < contentLength:
+                chunk = net.tcpReceive(fd, contentLength - nsRtRawByteLen(parsedRequest.body))
+                if chunk == "":
+                    break
+                parsedRequest.body += chunk
+            incoming = {"metode": parsedRequest.method, "path": parsedRequest.path, "header": parsedRequest.header.allOriginal(), "tubuh": parsedRequest.body, "ip": TcpPeer(fd), "koneksi": fd}
+            response = handler(incoming)
+            status = response["status"] if "status" in response else 200
+            body = response["tubuh"] if "tubuh" in response else ""
+            headers = response["header"] if "header" in response else {}
+            contentType = "text/plain"
+            extraHeaders = ""
+            for key in headers:
+                name = str(key).replace("\r", "").replace("\n", "")
+                value = str(headers[key]).replace("\r", "").replace("\n", "")
+                if name.lower() == "content-type":
+                    contentType = value
+                elif name.lower() != "content-length" and name.lower() != "connection" and name != "":
+                    extraHeaders += name + ": " + value + "\r\n"
+            output = "HTTP/1.1 " + str(status) + " " + httpStatusReason(status) + "\r\nContent-Type: " + contentType + "\r\nContent-Length: " + str(nsRtRawByteLen(body)) + "\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: strict-origin-when-cross-origin\r\nX-XSS-Protection: 1; mode=block\r\nX-Powered-By: Nusantara\r\n" + extraHeaders + "Connection: close\r\n\r\n" + body
+            net.tcpSend(fd, output)
+        except error:
+            message = error["pesan"] if nsObjectTag(error) == 4 and "pesan" in error else str(error)
+            body = "Internal Server Error: " + str(message)
+            output = "HTTP/1.1 500 Internal Server Error\r\nContent-Type: text/plain\r\nContent-Length: " + str(nsRtRawByteLen(body)) + "\r\nConnection: close\r\n\r\n" + body
+            net.tcpSend(fd, output)
+        finally:
+            net.tcpClose(fd)
 
 func textResponse(body, status = 200):
     return HttpResponse(status, httpStatusReason(status), {"Content-Type": "text/plain; charset=utf-8"}, body)

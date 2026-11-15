@@ -2506,6 +2506,13 @@ class X86_64Compiler:
             self.emit("pop rdi")
             helper = "rtTcpConnect" if name == "tcp_konek" else "rtTcpSend" if name == "tcp_kirim" else "rtTcpRecv"
             self.emit("call " + helper)
+        elif name == "TcpListen" or name == "TcpAccept" or name == "TcpPeer":
+            if len(args) != 1:
+                fail("jumlah argumen " + name)
+            self.genExpr(args[0])
+            self.emit("mov rdi, rax")
+            helper = "rtTcpListen" if name == "TcpListen" else "rtTcpAccept" if name == "TcpAccept" else "rtTcpPeer"
+            self.emit("call " + helper)
         elif name == "tcp_tutup":
             if len(args) != 1:
                 fail("jumlah argumen tcp_tutup")

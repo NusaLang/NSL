@@ -2311,6 +2311,12 @@ class Arm64Compiler:
             self.emit("ldr x0, [sp], 16")
             helper = "rtTcpConnect" if name == "tcp_konek" else "rtTcpSend" if name == "tcp_kirim" else "rtTcpRecv"
             self.emit("bl " + helper)
+        elif name == "TcpListen" or name == "TcpAccept" or name == "TcpPeer":
+            if len(args) != 1:
+                fail("jumlah argumen " + name)
+            self.genExpr(args[0])
+            helper = "rtTcpListen" if name == "TcpListen" else "rtTcpAccept" if name == "TcpAccept" else "rtTcpPeer"
+            self.emit("bl " + helper)
         elif name == "tcp_tutup":
             if len(args) != 1:
                 fail("jumlah argumen tcp_tutup")

@@ -1,0 +1,4 @@
+http = impor("net/http.ns")
+value = http.jsonDecode("{\"items\":[1,true,{\"x\":\"ok\"}],\"decimal\":1.5}")
+print(value["items"][0], value["items"][1], value["items"][2]["x"], value["decimal"])
+print(http.jsonEncode(value))

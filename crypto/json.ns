@@ -40,6 +40,20 @@ func stringify(v):
         return "{" + ", ".join(parts) + "}"
     return "null"
 
+func stringifyCompact(v):
+    t = type(v)
+    if t == "larik" or t == "list":
+        parts = []
+        for item in v:
+            parts.append(stringifyCompact(item))
+        return "[" + ",".join(parts) + "]"
+    if t == "peta" or t == "dict":
+        parts = []
+        for key in v:
+            parts.append(stringify(key) + ":" + stringifyCompact(v[key]))
+        return "{" + ",".join(parts) + "}"
+    return stringify(v)
+
 class JsonParser:
     func constructor(self, src):
         self.src = src
@@ -117,7 +131,10 @@ class JsonParser:
                 self.pos += 1
             else:
                 break
-        return float(self.src[start:self.pos])
+        token = self.src[start:self.pos]
+        if "." not in token and "e" not in token and "E" not in token:
+            return int(token)
+        return float(token)
 
     func parseBool(self):
         if self.src[self.pos:self.pos + 4] == "true":
