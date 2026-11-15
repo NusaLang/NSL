@@ -110,10 +110,6 @@ stale() {
 }
 
 if stale "$bin"; then
-    if [ -e "$bin.fail" ] && ! stale "$bin.fail"; then
-        explain "interpreter, $(head -n 1 "$bin.fail" 2>/dev/null)"
-        runInterp "$@"
-    fi
     mkdir -p "$cache" 2>/dev/null || runInterp "$@"
     tmp="$bin.$$"
     log="$tmp.log"
@@ -128,7 +124,6 @@ if stale "$bin"; then
         for leftover in "$tmp" "$tmp.s" "$tmp.o" "$tmp.b64" "$tmp.deps" "$log"; do
             [ -e "$leftover" ] && unlink "$leftover"
         done
-        printf '%s\n' "$reason" >"$bin.fail"
         explain "interpreter, $reason"
         runInterp "$@"
     fi
