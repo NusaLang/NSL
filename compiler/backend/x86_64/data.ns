@@ -308,6 +308,33 @@ excTop: .quad 0
 heapPtr: .quad 0
 heapEnd: .quad 0
 heapLimit: .quad 0
+heapStart: .quad 0
+gcThreshold: .quad 0
+gcBitmap: .quad 0
+gcMarkStack: .quad 0
+gcMarkStackTop: .quad 0
+gcMarkStackEnd: .quad 0
+gcFreeList: .quad 0
+gcLiveObjects: .quad 0
+gcTotalAllocs: .quad 0
+gcTotalFreed: .quad 0
+gcCollections: .quad 0
+.align 8
+strGcHidup: .quad 2
+ .quad 6
+ .ascii "hidup="
+.align 8
+strGcTotalAlokasi: .quad 2
+ .quad 15
+ .ascii " total_alokasi="
+.align 8
+strGcTotalBebas: .quad 2
+ .quad 13
+ .ascii " total_bebas="
+.align 8
+strGcKoleksi: .quad 2
+ .quad 9
+ .ascii " koleksi="
 .align 8
 strArgvKey: .quad 2
  .quad 4

@@ -917,6 +917,7 @@ class X86_64Compiler:
             self.emit("mov [stackLimit], rdx")
             self.emit("lea rsp, [r12+r13]")
             self.label(doneLbl)
+        self.emit("mov [stackBase], rsp")
         self.emit("call rtInit")
         self.emit("call rtSysInit")
         for s in mainStmts:
@@ -952,10 +953,15 @@ class X86_64Compiler:
         lines.append("gArgv: .zero 8")
         lines.append("gEnvp: .zero 8")
         lines.append("stackLimit: .zero 8")
+        lines.append("stackBase: .zero 8")
+        lines.append(".globl gcGlobalsStart")
+        lines.append("gcGlobalsStart:")
         lines.append("gvsys: .zero 8")
         lines.append("gvsys_argv: .zero 8")
         for g in self.globalNames:
             lines.append("gv" + g + ": .zero 8")
+        lines.append(".globl gcGlobalsEnd")
+        lines.append("gcGlobalsEnd:")
         return "\n".join(lines) + "\n"
 
     func genFunc(self, f, label, plainName):
@@ -2396,9 +2402,9 @@ class X86_64Compiler:
         elif name == "time" or name == "waktu":
             self.emit("call rtTime")
         elif name == "gcInfo" or name == "gc_info":
-            fail("gcInfo is not supported in --native builds")
+            self.emit("call rtGcInfo")
         elif name == "gcForce" or name == "gc_paksa":
-            fail("gcForce is not supported in --native builds")
+            self.emit("call rtGcForce")
         elif name == "len" or name == "panjang":
             self.genExpr(args[0])
             self.emit("mov rdi, rax")
