@@ -1,0 +1,13 @@
+class Prefixer:
+    func constructor(self, prefix):
+        self.prefix = prefix
+
+    func handler(self):
+        prefix = self.prefix
+        func apply(value):
+            return prefix + value
+        return apply
+
+first = Prefixer("a:").handler()
+second = Prefixer("b:").handler()
+print(first("one"), second("two"), first("three"))

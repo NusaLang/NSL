@@ -287,7 +287,14 @@ class Prep:
 
     func liftClosures(self, stmts):
         added = []
+        outers = []
         for outer in stmts:
+            if outer.type == "FUNC":
+                outers.append(outer)
+            elif outer.type == "CLASS":
+                for method in outer.methods:
+                    outers.append(method)
+        for outer in outers:
             if outer.type != "FUNC" or outer.body.type != "BLOCK":
                 continue
             locals = {}
