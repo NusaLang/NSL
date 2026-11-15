@@ -192,10 +192,10 @@ func nsRtUtf8Ord(value):
         lempar {"pesan": "ord(): teks kosong"}
     n = len(value)
     first = ord(value[0])
-    if first < 128 and n == 1:
+    if first < 128:
         return first
     width = 2 if first >= 194 and first < 224 else 3 if first >= 224 and first < 240 else 4 if first >= 240 and first < 245 else 0
-    if n != width:
+    if n < width:
         lempar {"pesan": "ord(): butuh satu karakter"}
     code = first % (32 if width == 2 else 16 if width == 3 else 8)
     i = 1
@@ -208,4 +208,32 @@ func nsRtUtf8Ord(value):
     if (width == 2 and code < 128) or (width == 3 and code < 2048) or (width == 4 and code < 65536) or (code >= 55296 and code <= 57343) or code > 1114111:
         lempar {"pesan": "ord(): teks UTF-8 tidak sah"}
     return code
+
+func nsRtUtf8Len(value):
+    count = 0
+    i = 0
+    while i < len(value):
+        b = ord(value[i])
+        if b < 128 or b >= 192:
+            count += 1
+        i += 1
+    return count
+
+func nsRtUtf8Index(value, index):
+    count = nsRtUtf8Len(value)
+    if index < 0:
+        index += count
+    if index < 0 or index >= count:
+        lempar {"pesan": "index out of range"}
+    i = 0
+    seen = 0
+    while i < len(value):
+        b = ord(value[i])
+        if b < 128 or b >= 192:
+            if seen == index:
+                width = 1 if b < 128 else 2 if b < 224 else 3 if b < 240 else 4
+                return value[i:i + width]
+            seen += 1
+        i += 1
+    lempar {"pesan": "index out of range"}
 """

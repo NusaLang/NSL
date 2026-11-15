@@ -1,0 +1,4 @@
+print(len("aé€😀"), panjang("é€"))
+print("aé€😀"[0], "aé€😀"[1], "aé€😀"[-1])
+print(ord("é"[0]), ord("😀"[-1]))
+print(ord("ab"), len("abc"), "abc"[-1])

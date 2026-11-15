@@ -689,14 +689,17 @@ class Prep:
             e.operand = self.lowerExpr(e.operand, False)
             return e
         if t == "CALL":
+            if e.callee.type == "IDENT" and e.callee.name == "ord" and len(e.args) == 1 and not ("ord" in self.funcSigs) and not ("ord" in self.shadowedBuiltins) and (self.outerLocals == None or not ("ord" in self.outerLocals)):
+                e.callee = IdentExpr("nsRtUtf8Ord")
+            if e.callee.type == "IDENT" and (e.callee.name == "len" or e.callee.name == "panjang") and len(e.args) == 1 and e.args[0].type == "STRING" and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.shadowedBuiltins) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
+                e.args[0].unicodeDirect = True
+                e.callee = IdentExpr("nsRtUtf8Len")
             if e.callee.type == "IDENT" and e.callee.name in ["print", "cetak", "ord"] and not (e.callee.name in self.funcSigs) and not (e.callee.name in self.shadowedBuiltins) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
                 for arg in e.args:
                     if arg.type == "STRING" and (e.callee.name == "print" or e.callee.name == "cetak"):
                         arg.unicodeDirect = True
                     if arg.type == "CALL" and arg.callee.type == "IDENT" and arg.callee.name == "chr" and not ("chr" in self.funcSigs) and not ("chr" in self.shadowedBuiltins) and (self.outerLocals == None or not ("chr" in self.outerLocals)):
                         arg.unicodeDirect = True
-                        if e.callee.name == "ord":
-                            e.callee = IdentExpr("nsRtUtf8Ord")
             if e.callee.type == "IDENT" and (e.callee.name == "type" or e.callee.name == "tipe") and not (e.callee.name in self.funcSigs) and (self.outerLocals == None or not (e.callee.name in self.outerLocals)):
                 e.callee = IdentExpr("nsRtClosureType")
             if e.callee.type == "MEMBER" and e.callee.name in self.propertyGet:
@@ -823,6 +826,9 @@ class Prep:
                 k += 1
             return e
         if t == "INDEX":
+            if e.target.type == "STRING":
+                e.target.unicodeDirect = True
+                return CallExpr(IdentExpr("nsRtUtf8Index"), [self.lowerExpr(e.target, False), self.lowerExpr(e.index, False)])
             e.target = self.lowerExpr(e.target, False)
             e.index = self.lowerExpr(e.index, False)
             return e
