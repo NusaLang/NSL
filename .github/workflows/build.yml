@@ -173,13 +173,25 @@ jobs:
       - name: Build engine from source
         shell: msys2 {0}
         run: |
+          set -euxo pipefail
+          printf 'MSYSTEM=%s\nPATH=%s\n' "$MSYSTEM" "$PATH"
+          pacman -Q gcc gcc-libs msys2-runtime msys2-runtime-devel
           make -C engine nusantara
           strip engine/nusantara.exe
+          objdump -p engine/nusantara.exe | awk '/DLL Name:/ { print }'
           cp engine/nusantara.exe ./nusa-engine.exe
           cp /usr/bin/msys-2.0.dll ./
           cp /usr/bin/msys-stdc++-6.dll ./ 2>/dev/null || true
           cp /usr/bin/msys-gcc_s-seh-1.dll ./ 2>/dev/null || true
           ./nusa-engine.exe core/main.ns --version
+
+      - name: Diagnose Windows smoke test failure
+        if: failure() && hashFiles('nusa-engine.exe') != ''
+        shell: pwsh
+        run: |
+          & .\nusa-engine.exe core/main.ns --version
+          Write-Host ("Windows process exit {0} (0x{0:X8})" -f $LASTEXITCODE)
+          exit $LASTEXITCODE
 
       - name: Package Windows artifact
         shell: bash
