@@ -173,35 +173,23 @@ jobs:
       - name: Build engine from source
         shell: msys2 {0}
         run: |
-          set -euxo pipefail
+          set -euo pipefail
           printf 'MSYSTEM=%s\nPATH=%s\n' "$MSYSTEM" "$PATH"
           pacman -Q gcc gcc-libs msys2-runtime msys2-runtime-devel
           make -C engine nusantara
           strip engine/nusantara.exe
           objdump -p engine/nusantara.exe | awk '/DLL Name:/ { print }'
-          cp engine/nusantara.exe ./nusa-engine.exe
-          cp /usr/bin/msys-2.0.dll ./
-          cp /usr/bin/msys-stdc++-6.dll ./ 2>/dev/null || true
-          cp /usr/bin/msys-gcc_s-seh-1.dll ./ 2>/dev/null || true
-          ./nusa-engine.exe core/main.ns --version
-
-      - name: Diagnose Windows smoke test failure
-        if: failure() && hashFiles('nusa-engine.exe') != ''
-        shell: pwsh
-        run: |
-          & .\nusa-engine.exe core/main.ns --version
-          Write-Host ("Windows process exit {0} (0x{0:X8})" -f $LASTEXITCODE)
-          exit $LASTEXITCODE
+          # Use the same MSYS2 runtime as the build shell.
+          ./engine/nusantara.exe core/main.ns --version
 
       - name: Package Windows artifact
-        shell: bash
+        shell: msys2 {0}
         run: |
+          set -euo pipefail
           mkdir -p dist/bundle
-          cp nusa-engine.exe dist/bundle/nusa-engine.exe
-          cp nusa-engine.exe dist/nusa-windows-x86_64.exe
-          cp msys-2.0.dll dist/bundle/
-          cp msys-stdc++-6.dll dist/bundle/ 2>/dev/null || true
-          cp msys-gcc_s-seh-1.dll dist/bundle/ 2>/dev/null || true
+          cp engine/nusantara.exe dist/bundle/nusa-engine.exe
+          cp engine/nusantara.exe dist/nusa-windows-x86_64.exe
+          cp /usr/bin/{msys-2.0,msys-stdc++-6,msys-gcc_s-seh-1}.dll dist/bundle/
           cat << 'EOF' > dist/bundle/nusa.cmd
           @echo off
           "%~dp0nusa-engine.exe" "%~dp0core\main.ns" %*
@@ -215,10 +203,22 @@ jobs:
           cp -r core compiler std net crypto media lib examples Makefile README.md LICENSE NOTICE install.ps1 dist/bundle/
           tar -czf dist/nusa-windows-x86_64.tar.gz -C dist/bundle .
           cd dist
-          cp bundle/msys-2.0.dll ./msys-2.0.dll 2>/dev/null || true
           sha256sum nusa-windows-x86_64.exe > nusa-windows-x86_64.exe.sha256
           sha256sum nusa-windows-x86_64.tar.gz > nusa-windows-x86_64.tar.gz.sha256
-          sha256sum msys-2.0.dll > msys-2.0.dll.sha256 2>/dev/null || true
+
+      - name: Smoke test the extracted Windows bundle
+        shell: pwsh
+        run: |
+          # Use the same native launcher environment as a Windows installation.
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          $bundle = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\nusa-windows-smoke"
+          tar.exe -xzf dist/nusa-windows-x86_64.tar.gz -C $bundle.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Location $bundle.FullName
+          & .\nusa-engine.exe core/main.ns --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\nusa.cmd --version
+          exit $LASTEXITCODE
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
