@@ -245,10 +245,12 @@ jobs:
 
       - name: Generate release notes
         run: |
-          cat << 'EOF' > release_notes.md
-          ## NSL 0.0.2-rc4
+          printf '## NSL %s\n\n' "${GITHUB_REF_NAME#v}" > release_notes.md
+          cat << 'EOF' >> release_notes.md
 
-          A self-hosted programming language with Indonesian and English keywords and a native x86_64 and ARM64 compiler. `nusa file.ns` now compiles to a cached native binary and runs it, and the compiler has its own assembler and ELF writer, so builds need no `as`, `ld`, or C compiler.
+          - Script execution and manifest start entries use cached native binaries. Set `NusaInterp=1` to run scripts with the interpreter.
+          - The x86-64 and ARM64 native compiler adds TCP and HTTP support and improves Unicode and interpreter parity.
+          - The Windows bundle includes its MSYS2 runtime dependencies and is tested after extraction in a native Windows shell.
 
           ### Install
           ```bash
