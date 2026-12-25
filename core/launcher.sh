@@ -119,7 +119,8 @@ pickCache() {
 
 cache="$(pickCache)"
 # The compiler embeds the caller's spelling of the main path in __file__.
-bin="$cache/$(printf '%s\000%s' "$abs" "$src" | cksum | tr ' ' '-')"
+# Cache keys include the executable format so old binaries cannot be reused.
+bin="$cache/v2-$(printf '%s\000%s' "$abs" "$src" | cksum | tr ' ' '-')"
 
 stale() {
     [ -e "$1" ] || return 0
@@ -136,7 +137,6 @@ stale() {
 }
 
 if stale "$bin"; then
-    [ -t 2 ] && printf 'nusa: membangun native %s...\n' "$src" >&2
     if ! mkdir -p "$cache" 2>/dev/null; then
         echo "nusa: cannot create native cache: $cache" >&2
         exit 1

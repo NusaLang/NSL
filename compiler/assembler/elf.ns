@@ -18,7 +18,17 @@ text = loadAsm("text.ns")
 asmFail = text.asmFail
 
 BASE = 4194304
-HEADER = 232
+PHDR_OFFSET = 64
+PHDR_SIZE = 56
+PHDR_COUNT = 5
+TEXT_LOAD = PHDR_OFFSET + PHDR_SIZE
+DATA_LOAD = TEXT_LOAD + PHDR_SIZE
+DYNAMIC_OFFSET = PHDR_OFFSET + PHDR_COUNT * PHDR_SIZE
+DYNAMIC_SIZE = 7 * 16
+HASH_OFFSET = DYNAMIC_OFFSET + DYNAMIC_SIZE
+DYNSYM_OFFSET = HASH_OFFSET + 16
+DYNSTR_OFFSET = DYNSYM_OFFSET + 24
+HEADER = DYNSTR_OFFSET + 8
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 func le(v, n):
@@ -36,18 +46,18 @@ func elfHeader(machine, entry):
     h.extend(le(machine, 2))
     h.extend(le(1, 4))
     h.extend(le(entry, 8))
-    h.extend(le(64, 8))
+    h.extend(le(PHDR_OFFSET, 8))
     h.extend(le(0, 8))
     h.extend(le(0, 4))
     h.extend(le(64, 2))
-    h.extend(le(56, 2))
-    h.extend(le(3, 2))
+    h.extend(le(PHDR_SIZE, 2))
+    h.extend(le(PHDR_COUNT, 2))
     h.extend(le(64, 2))
-    h.extend(le(0, 2))
-    h.extend(le(0, 2))
+    h.extend(le(6, 2))
+    h.extend(le(5, 2))
     return h
 
-func progHeader(flags, off, vaddr, filesz, memsz, kind = 1):
+func progHeader(flags, off, vaddr, filesz, memsz, kind = 1, align = 4096):
     h = []
     h.extend(le(kind, 4))
     h.extend(le(flags, 4))
@@ -56,8 +66,31 @@ func progHeader(flags, off, vaddr, filesz, memsz, kind = 1):
     h.extend(le(vaddr, 8))
     h.extend(le(filesz, 8))
     h.extend(le(memsz, 8))
-    h.extend(le(4096, 8))
+    h.extend(le(align, 8))
     return h
+
+func sectionHeader(name, kind, flags, addr, off, size, link, info, align, entrySize):
+    h = []
+    for field in [[name, 4], [kind, 4], [flags, 8], [addr, 8], [off, 8], [size, 8], [link, 4], [info, 4], [align, 8], [entrySize, 8]]:
+        h.extend(le(field[0], field[1]))
+    return h
+
+func appendSections(out):
+    namesOffset = len(out)
+    names = "\0.dynamic\0.hash\0.dynsym\0.dynstr\0.shstrtab\0"
+    for ch in names:
+        out.append(ord(ch))
+    while len(out) % 8 != 0:
+        out.append(0)
+    sectionOffset = le(len(out), 8)
+    for i in range(8):
+        out[40 + i] = sectionOffset[i]
+    out.extend(le(0, 64))  # SHT_NULL
+    out.extend(sectionHeader(1, 6, 2, BASE + DYNAMIC_OFFSET, DYNAMIC_OFFSET, DYNAMIC_SIZE, 4, 0, 8, 16))
+    out.extend(sectionHeader(10, 5, 2, BASE + HASH_OFFSET, HASH_OFFSET, 16, 3, 0, 4, 4))
+    out.extend(sectionHeader(16, 11, 2, BASE + DYNSYM_OFFSET, DYNSYM_OFFSET, 24, 4, 1, 8, 24))
+    out.extend(sectionHeader(24, 3, 2, BASE + DYNSTR_OFFSET, DYNSTR_OFFSET, 1, 0, 0, 1, 0))
+    out.extend(sectionHeader(32, 3, 0, 0, namesOffset, len(names), 0, 0, 1, 0))
 
 func dataFileOffset(textSize):
     return (HEADER + textSize + 4095) // 4096 * 4096
@@ -67,15 +100,27 @@ func buildElf(machine, entry, code, data, dataSize, bssSize):
     dataOff = dataFileOffset(len(code))
     out = []
     out.extend(elfHeader(machine, entry))
+    phdrBytes = PHDR_COUNT * PHDR_SIZE
+    out.extend(progHeader(4, PHDR_OFFSET, BASE + PHDR_OFFSET, phdrBytes, phdrBytes, 6, 8))
     out.extend(progHeader(5, 0, BASE, fileText, fileText))
     out.extend(progHeader(6, dataOff, BASE + dataOff, len(data), (dataSize + 7) // 8 * 8 + bssSize))
     out.extend(progHeader(6, 0, 0, 0, 0, 1685382481))
+    # Android's linker can launch this PIE directly. It requires dynamic
+    # metadata even though the program has no shared libraries or relocations.
+    out.extend(progHeader(4, DYNAMIC_OFFSET, BASE + DYNAMIC_OFFSET, DYNAMIC_SIZE, DYNAMIC_SIZE, 2, 8))
+    for tag in [[4, BASE + HASH_OFFSET], [6, BASE + DYNSYM_OFFSET], [5, BASE + DYNSTR_OFFSET],
+                [10, 1], [11, 24], [1879048187, 134217728], [0, 0]]:
+        out.extend(le(tag[0], 8))
+        out.extend(le(tag[1], 8))
+    out.extend(le(1, 4))  # DT_HASH bucket count
+    out.extend(le(1, 4))  # DT_HASH symbol count, including the null symbol
     while len(out) < HEADER:
         out.append(0)
     out.extend(code)
     while len(out) < dataOff:
         out.append(0)
     out.extend(data)
+    appendSections(out)
     return out
 
 func base64Bytes(bs):
