@@ -510,6 +510,7 @@ class X86_64Compiler:
         self.regOf = {}
         self.loops = []
         self.tryDepth = 0
+        self.tryExits = {}
         self.exactInts = False
         self.compact = False
         self.forceLocal = False
@@ -1269,7 +1270,14 @@ class X86_64Compiler:
             self.emit("mov [rsp+24], rax")
             self.emit("mov [excTop], rsp")
             self.tryDepth += 1
+            exitLabel = None
+            if hasattr(s, "escapeTarget"):
+                exitLabel = self.newLabel()
+                self.tryExits[s.escapeTarget] = [exitLabel, self.tryDepth]
             self.genBlock(s.tryBlock)
+            if exitLabel != None:
+                self.tryExits.pop(s.escapeTarget)
+                self.label(exitLabel)
             self.tryDepth -= 1
             self.emit("mov rax, [rsp]")
             self.emit("mov [excTop], rax")
@@ -1288,6 +1296,10 @@ class X86_64Compiler:
             if s.finallyBlock != None:
                 self.genBlock(s.finallyBlock)
             self.label(endLabel)
+        elif t == "LEAVE_TRY":
+            target = self.tryExits[s.target]
+            self.unwindTry(self.tryDepth - target[1], True)
+            self.emit("jmp " + target[0])
         elif t == "THROW":
             self.genExpr(s.value)
             self.emit("mov rdi, rax")
@@ -1558,6 +1570,11 @@ class X86_64Compiler:
             self.emit("lea rdx, [" + methodLabel(c.name, m.name) + "]")
             self.emit("lea rdx, [rdx*2+1]")
             self.emit("call rtMapSet")
+            self.emit("mov rdi, " + clsLoc)
+            self.emit("mov rdi, [rdi+8]")
+            self.emit("lea rsi, [" + self.internString("@arity:" + m.name) + "]")
+            self.emit("mov rdx, " + str(2 * len(self.classes[c.name]["methodParams"][m.name]) + 1))
+            self.emit("call rtMapSet")
             if m.name == "__call__":
                 self.emit("mov rdi, " + clsLoc)
                 self.emit("mov rdi, [rdi+8]")
@@ -1750,7 +1767,9 @@ class X86_64Compiler:
         elif t == "NULL":
             self.emit("xor rax, rax")
         elif t == "IDENT":
-            if e.name in self.funcAliases and not (self.inFn and (e.name in self.regOf or e.name in self.params or e.name in self.locals)):
+            if self.inFn and (e.name in self.regOf or e.name in self.params or e.name in self.locals):
+                self.emit("mov rax, " + self.addr(e.name, False))
+            elif e.name in self.funcAliases:
                 self.emit("lea rax, [" + fnLabel(self.funcAliases[e.name]) + "]")
                 self.emit("lea rax, [rax*2+1]")
             elif e.name in self.funcs:
@@ -1908,9 +1927,28 @@ class X86_64Compiler:
                 self.dataLines.append(" .quad 0")
                 self.genExpr(e.target)
                 self.emit("mov rdi, rax")
-                self.emit("lea rsi, [" + self.internString(e.name) + "]")
-                self.emit("lea rdx, [" + ficLbl + "]")
-                self.emit("call rtFieldGet")
+                if self.userHasMethod(e.name):
+                    plain = self.newLabel()
+                    done = self.newLabel()
+                    self.emit("test dil, 1")
+                    self.emit("jnz " + plain)
+                    self.emit("cmp rdi, 4")
+                    self.emit("jbe " + plain)
+                    self.emit("cmp qword ptr [rdi], 5")
+                    self.emit("jne " + plain)
+                    self.emit("lea rsi, [" + self.internString(e.name) + "]")
+                    self.emit("lea rdx, [" + self.internString("@arity:" + e.name) + "]")
+                    self.emit("call rtBindMethod")
+                    self.emit("jmp " + done)
+                    self.label(plain)
+                    self.emit("lea rsi, [" + self.internString(e.name) + "]")
+                    self.emit("lea rdx, [" + ficLbl + "]")
+                    self.emit("call rtFieldGet")
+                    self.label(done)
+                else:
+                    self.emit("lea rsi, [" + self.internString(e.name) + "]")
+                    self.emit("lea rdx, [" + ficLbl + "]")
+                    self.emit("call rtFieldGet")
         elif t == "ASSIGN":
             self.genAssign(e)
         elif t == "CALL":
@@ -2222,13 +2260,14 @@ class X86_64Compiler:
         self.pushArgs(args)
         self.genExpr(callee)
         regular = self.newLabel()
+        bound = self.newLabel()
         done = self.newLabel()
         self.emit("test al, 1")
         self.emit("jnz " + regular)
         self.emit("cmp rax, 4")
         self.emit("jbe " + regular)
         self.emit("cmp qword ptr [rax], 5")
-        self.emit("jne " + regular)
+        self.emit("jne " + bound)
         self.emit("mov [rsp+" + str(8 * n) + "], rax")
         self.emit("mov rdi, rax")
         self.emit("lea rsi, [" + self.internString("__call__arity") + "]")
@@ -2240,6 +2279,16 @@ class X86_64Compiler:
         self.emit("call rtFindMethodMaybe")
         self.emit("test rax, rax")
         self.emit("jz rtNotCallable")
+        self.emit("call rax")
+        self.emit("jmp " + done)
+        self.label(bound)
+        self.emit("cmp qword ptr [rax], 9")
+        self.emit("jne " + regular)
+        self.emit("cmp qword ptr [rax+24], " + str(n))
+        self.emit("jne rtNotCallable")
+        self.emit("mov rdx, [rax+8]")
+        self.emit("mov [rsp+" + str(8 * n) + "], rdx")
+        self.emit("mov rax, [rax+16]")
         self.emit("call rax")
         self.emit("jmp " + done)
         self.label(regular)
@@ -2351,6 +2400,31 @@ class X86_64Compiler:
             self.emit("mov rsi, rax")
             self.emit("pop rdi")
             self.emit("call rtIsInstance")
+        elif name == "callable":
+            if len(args) != 1:
+                fail("callable expects 1 argument")
+            self.genExpr(args[0])
+            self.emit("mov rdi, rax")
+            self.emit("lea rsi, [" + self.internString("__call__") + "]")
+            self.emit("call rtIsCallable")
+        elif name == "nsRtCallbackArity":
+            if len(args) != 1:
+                fail("CallbackArity expects 1 argument")
+            self.genExpr(args[0])
+            other = self.newLabel()
+            done = self.newLabel()
+            self.emit("test al, 1")
+            self.emit("jnz " + other)
+            self.emit("cmp rax, 4")
+            self.emit("jbe " + other)
+            self.emit("cmp qword ptr [rax], 9")
+            self.emit("jne " + other)
+            self.emit("mov rax, [rax+24]")
+            self.emit("lea rax, [rax*2+1]")
+            self.emit("jmp " + done)
+            self.label(other)
+            self.emit("mov rax, -1")
+            self.label(done)
         elif name == "nsRtWithExit":
             self.genExpr(args[0])
             self.emit("push rax")
@@ -2410,6 +2484,16 @@ class X86_64Compiler:
             self.emit("lea rdi, [strNl]")
             self.emit("call rtWriteStr")
             self.emit("xor rax, rax")
+        elif name == "input":
+            if len(args) > 1:
+                fail("input expects at most 1 argument")
+            if len(args) == 1:
+                self.genExpr(args[0])
+                self.emit("mov rdi, rax")
+                self.emit("call rtToStr")
+                self.emit("mov rdi, rax")
+                self.emit("call rtWriteStr")
+            self.emit("call rtInputLine")
         elif name == "time" or name == "waktu":
             self.emit("call rtTime")
         elif name == "gcInfo" or name == "gc_info":

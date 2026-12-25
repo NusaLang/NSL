@@ -13,6 +13,16 @@ func jsonEncode(value):
 func httpIsMap(value):
     return type(value) == "peta" or type(value) == "dict"
 
+func CallbackArity(handler):
+    if hasattr(handler, "arity"):
+        return handler.arity
+    try:
+        if "isBoundMethod" in handler:
+            return len(handler["method"].params)
+    except error:
+        pass
+    return -1
+
 httpStatusCodes = {
     "100": "Continue",
     "101": "Switching Protocols",
@@ -666,6 +676,9 @@ class HttpServer:
         self.penanganBawaan = self.defaultHandler
 
     func on(self, method, path, handler):
+        arity = CallbackArity(handler)
+        if (not callable(handler) and not hasattr(handler, "__call__")) or (arity >= 0 and arity != 1):
+            lempar "HTTP handler harus fungsi dengan satu request"
         k = method.upper() + ":" + path
         self.routes[k] = handler
 

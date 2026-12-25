@@ -22,6 +22,10 @@ strHttpFail: .quad 2
  .quad 20
  .ascii "http_dengar(): gagal"
 .align 8
+strInputFail: .quad 2
+ .quad 14
+ .ascii "input(): gagal"
+.align 8
 strIsRange: .quad 2
  .quad 7
  .ascii "isRange"

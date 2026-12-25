@@ -47,9 +47,21 @@ class Assembler:
         section = "text"
         for rawLine in source.split("\n"):
             line = rawLine
-            ci = line.find("//")
-            if ci >= 0:
-                line = line[:ci]
+            inQuote = False
+            escaped = False
+            i = 0
+            while i < len(line) - 1:
+                ch = line[i]
+                if escaped:
+                    escaped = False
+                elif ch == "\\" and inQuote:
+                    escaped = True
+                elif ch == "\"":
+                    inQuote = not inQuote
+                elif ch == "/" and line[i + 1] == "/" and not inQuote:
+                    line = line[:i]
+                    break
+                i += 1
             line = line.strip()
             if len(line) == 0:
                 continue

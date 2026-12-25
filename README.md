@@ -29,22 +29,23 @@ for i in range(10):
 
 ## Benchmarks
 
-Five workloads — `fib(20)`, a 20k-element array build, a 10k-entry map insert+lookup, a 5k-iteration string build, and a 10k object create+method call loop — run in every language below, min-of-N wall-clock milliseconds, log scale:
+Five workloads run in each language: `fib(20)`, building and summing a 20k-element array, inserting and looking up 10k map entries, building and searching 5k strings, and creating 10k objects and calling a method. Values are the minimum of nine interleaved process runs; lower is better.
 
 ![benchmark results](docs/benchmark.png)
 
-| Language | fib20 | array | map | string | oop |
+| Language (version) | fib20 (ms) | array (ms) | map (ms) | string (ms) | oop (ms) |
 |---|---:|---:|---:|---:|---:|
-| Go 1.27 | 0.04 | 0.09 | 2.56 | 0.34 | <0.01 |
-| **nusa** | **0.12** | **0.19** | **4.84** | **0.93** | **0.20** |
-| LuaJIT 2.1 | 0.37 | 0.37 | 2.78 | 0.62 | 0.08 |
-| Node.js 24 | 0.70 | 2.75 | 13.29 | 1.51 | 1.12 |
-| Lua 5.5 | 0.60 | 1.41 | 10.13 | 1.69 | 5.44 |
-| Ruby 3.4 | 0.72 | 1.56 | 25.49 | 3.24 | 5.96 |
-| Python 3.14 | 1.30 | 1.68 | 7.44 | 1.20 | 3.73 |
-| Perl 5.42 | 3.72 | 2.37 | 5.94 | 0.55 | 5.86 |
+| Go 1.27.5 | 0.05 | 0.08 | 2.70 | 0.37 | 0.01 |
+| Rust 1.101.0 | 0.03 | 0.22 | 3.92 | 0.38 | 0.03 |
+| **nusa 0.0.2-rc5** | **0.10** | **0.50** | **8.93** | **2.08** | **0.33** |
+| LuaJIT 2.1.1795877850 | 0.40 | 0.38 | 2.67 | 0.64 | 0.09 |
+| Node.js 24.24.0 | 0.99 | 3.23 | 14.01 | 1.78 | 1.48 |
+| Lua 5.5.1 | 0.62 | 1.54 | 10.70 | 1.82 | 4.99 |
+| Ruby 3.4.13 | 0.87 | 1.71 | 26.42 | 3.53 | 4.58 |
+| Python 3.14.10 | 1.29 | 1.57 | 7.25 | 1.29 | 3.91 |
+| Perl 5.44.0 | 4.31 | 2.33 | 7.30 | 0.59 | 5.52 |
 
-Measured on an Intel Core i5-7300U, Linux x86-64, runs interleaved. nusa is 2–3x off Go on `fib20`, `array`, `map`, and `string`, and faster than Node.js, Lua, Ruby, and Python on all five. LuaJIT is ahead on `map`, `string`, and `oop`, and Perl on `string`.
+Measured on Linux x86-64 with an Intel Core i5-7300U (4 logical CPUs). nusa was compiled to native code before timing; Rust used optimized release code. Checksums were consumed for optimizing runtimes to keep the workload observable. Rust uses `Box<Point>` and an inherent method; the benchmark does not measure dynamic trait dispatch. The host was shared, so treat these as indicative measurements rather than release guarantees. Here Go and Rust lead most workloads; nusa is relatively strong on `fib20` and object calls, while map and string operations remain areas to optimize.
 
 ## Install
 
@@ -114,6 +115,19 @@ module = impor(name)              # any text, decided while the program runs
 ```
 
 A name is looked up next to the importing file, next to the main script, in every `nusa_packages` folder from there up to the root (this is where `nusa get` puts packages), in each folder of `NusaPath` (colon separated), and finally in the standard library. Each file runs once, the first time it is imported, and every import of it shares the same module. Cycles are fine: a module sees what the other has defined so far. `__name__` is `"__main__"` in the file you run, so `if __name__ == "__main__":` works. Native builds support imports written as `name = impor("literal")` at the top of a file; other import forms report a native build error. See `examples/imports.ns`.
+
+Create a package with `nusa mod init greeting`. This creates `greeting/index.ns`,
+`greeting/example.ns`, and `greeting/nusa.json`. Run `nusa start` inside the
+package to try its example with the native launcher. Run
+`nusa build example.ns --target arm64 -o greeting-demo` to build a standalone
+ARM64 binary.
+
+From a separate project, run `nusa mod link ../greeting` on Linux or Termux,
+then add `greeting = impor("greeting")` at the top of a source file. The local
+link points to your working copy, so edits are picked up on the next native run.
+Publish the package as a Git repository and use `nusa get <git-url>` to install
+it as a project dependency. Packages written in `.ns` can use the existing
+runtime APIs from their own files.
 
 ### Classes
 

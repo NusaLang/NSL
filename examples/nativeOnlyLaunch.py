@@ -42,4 +42,25 @@ with tempfile.TemporaryDirectory(prefix="nusa-community-") as temp:
     interpreted = subprocess.run([str(root / "nusa"), str(entry)], cwd=root, env=env, capture_output=True, text=True, timeout=35)
     assert interpreted.returncode == 0 and interpreted.stdout == "Halo Nopal\n", interpreted
 
+    env.pop("NusaInterp")
+    pathProbe = directory / "paths.ns"
+    pathProbe.write_text("print(__file__)\n")
+    for path in (pathProbe.name, str(pathProbe), pathProbe.name):
+        result = subprocess.run([str(root / "nusa"), path], cwd=directory, env=env, capture_output=True, text=True, timeout=35)
+        assert result.returncode == 0 and result.stdout == path + "\n", result
+
+    nusa = str(root / "nusa")
+    scaffold = subprocess.run([nusa, "mod", "init", "greeting"], cwd=directory, env=env, capture_output=True, text=True, timeout=10)
+    assert scaffold.returncode == 0, scaffold
+    started = subprocess.run([nusa, "start"], cwd=directory / "greeting", env=env, capture_output=True, text=True, timeout=35)
+    assert started.returncode == 0 and started.stdout == "Halo Nusantara\n", started
+    project = directory / "project"
+    project.mkdir()
+    linked = subprocess.run([nusa, "mod", "link", "../greeting"], cwd=project, env=env, capture_output=True, text=True, timeout=10)
+    assert linked.returncode == 0, linked
+    assert (project / "nusa_packages" / "greeting").resolve() == directory / "greeting"
+    (project / "main.ns").write_text('pkg = impor("greeting")\nprint(pkg.hello("Nopal"))\n')
+    linkedRun = subprocess.run([nusa, "main.ns"], cwd=project, env=env, capture_output=True, text=True, timeout=35)
+    assert linkedRun.returncode == 0 and linkedRun.stdout == "Halo Nopal\n", linkedRun
+
 print("Native-only launcher and community module: PASS")

@@ -397,6 +397,8 @@ rtGcdLoop:
     b.eq rtGcdSeven
     cmp x20, 8
     b.eq rtGcdEnum
+    cmp x20, 9
+    b.eq rtGcdBoundMethod
     b rtGcdLoop
 
 rtGcdArray:
@@ -486,6 +488,11 @@ rtGcdEnum:
     ldr x0, [x19, 8]
     bl rtGcMarkValue
     ldr x0, [x19, 16]
+    bl rtGcMarkValue
+    b rtGcdLoop
+
+rtGcdBoundMethod:
+    ldr x0, [x19, 8]
     bl rtGcMarkValue
     b rtGcdLoop
 

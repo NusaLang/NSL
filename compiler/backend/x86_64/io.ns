@@ -1,4 +1,62 @@
-IO_RUNTIME = """rtTime:
+IO_RUNTIME = """rtInputLine:
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 4096
+    xor edi, edi
+    call rtStrNew
+    mov r12, rax
+    xor r13, r13
+rtIlRead:
+    xor eax, eax
+    xor edi, edi
+    lea rsi, [rsp+r13]
+    mov edx, 1
+    syscall
+    cmp rax, -4
+    je rtIlRead
+    test rax, rax
+    js rtIlBad
+    jz rtIlDone
+    cmp byte ptr [rsp+r13], 10
+    je rtIlDone
+    inc r13
+    cmp r13, 4096
+    jne rtIlRead
+    xor r14, r14
+    jmp rtIlFlush
+rtIlDone:
+    mov r14, 1
+    test r13, r13
+    jz rtIlReturn
+rtIlFlush:
+    mov rdi, r13
+    call rtStrNew
+    mov r15, rax
+    lea rdi, [rax+16]
+    mov rsi, rsp
+    mov rcx, r13
+    rep movsb
+    mov rdi, r12
+    mov rsi, r15
+    call rtConcat
+    mov r12, rax
+    xor r13, r13
+    test r14, r14
+    jz rtIlRead
+rtIlReturn:
+    mov rax, r12
+    add rsp, 4096
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    ret
+rtIlBad:
+    lea rdi, [strInputFail]
+    jmp rtFail
+rtTime:
     sub rsp, 16
     mov rax, 228
     xor edi, edi

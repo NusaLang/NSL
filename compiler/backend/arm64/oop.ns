@@ -52,6 +52,48 @@ rtEnumValue:
     str x1, [x0, 8]
     str x2, [x0, 16]
     ret
+rtBindMethod:
+    stp x29, lr, [sp, -16]!
+    stp x19, x20, [sp, -16]!
+    stp x21, x22, [sp, -16]!
+    mov x19, x0
+    mov x20, x1
+    mov x21, x2
+    ldr x0, [x19, 8]
+    ldr x0, [x0, 16]
+    bl rtMapGet
+    cbz x0, rtBmMethod
+    asr x0, x0, 1
+    ldr x0, [x19, x0]
+    cmp x0, 6
+    b.ne rtBmDone
+rtBmMethod:
+    mov x0, x19
+    mov x1, x20
+    bl rtFindMethodMaybe
+    cbz x0, rtBmAttr
+    mov x22, x0
+    mov x0, x19
+    mov x1, x21
+    bl rtFindMethodMaybe
+    mov x21, x0
+    mov x0, 32
+    bl rtAlloc
+    mov x1, 9
+    str x1, [x0]
+    str x19, [x0, 8]
+    str x22, [x0, 16]
+    str x21, [x0, 24]
+    b rtBmDone
+rtBmAttr:
+    ldr x0, [x19, 8]
+    mov x1, x20
+    bl rtClassAttrGet
+rtBmDone:
+    ldp x21, x22, [sp], 16
+    ldp x19, x20, [sp], 16
+    ldp x29, lr, [sp], 16
+    ret
 rtFieldGet:
     tbnz x0, 0, rtFgNull
     cmp x0, 4
@@ -255,11 +297,10 @@ rtWithExit:
     bl rtFindMethodMaybe
     cbz x0, rtWxMissing
     mov x16, x0
-    mov x2, 2
     str x19, [sp, -16]!
-    str x2, [sp, -16]!
+    str xzr, [sp, -16]!
     str x20, [sp, -16]!
-    str x2, [sp, -16]!
+    str xzr, [sp, -16]!
     blr x16
     add sp, sp, 64
     bl rtValueTruthy
@@ -284,6 +325,34 @@ rtCallable:
     ldr x1, =rtTextEnd
     cmp x0, x1
     b.hs rtNotCallable
+    ret
+rtIsCallable:
+    tbnz x0, 0, rtIcFunction
+    cmp x0, 4
+    b.ls rtIcNo
+    ldr x2, [x0]
+    cmp x2, 9
+    b.eq rtIcYes
+    cmp x2, 5
+    b.ne rtIcNo
+    stp lr, xzr, [sp, -16]!
+    bl rtFindMethodMaybe
+    ldp lr, xzr, [sp], 16
+    cbz x0, rtIcNo
+    b rtIcYes
+rtIcFunction:
+    lsr x2, x0, 1
+    ldr x3, =rtAlloc
+    cmp x2, x3
+    b.lo rtIcNo
+    ldr x3, =rtTextEnd
+    cmp x2, x3
+    b.hs rtIcNo
+rtIcYes:
+    mov x0, 4
+    ret
+rtIcNo:
+    mov x0, 2
     ret
 rtNotCallable:
     ldr x0, =strNotCallable

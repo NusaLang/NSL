@@ -50,6 +50,8 @@ print(override())
 func failed():
     try:
         return 4
+    catch err:
+        print("body handler", err["pesan"])
     finally:
         print("finally error")
         throw {"pesan": "closing"}

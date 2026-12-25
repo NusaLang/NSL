@@ -348,6 +348,8 @@ rtGcdLoop:
     je rtGcdSeven
     cmp r13, 8
     je rtGcdEnum
+    cmp r13, 9
+    je rtGcdBoundMethod
     jmp rtGcdLoop
 
 rtGcdArray:
@@ -439,6 +441,11 @@ rtGcdEnum:
     mov rdi, [r12 + 8]
     call rtGcMarkValue
     mov rdi, [r12 + 16]
+    call rtGcMarkValue
+    jmp rtGcdLoop
+
+rtGcdBoundMethod:
+    mov rdi, [r12 + 8]
     call rtGcMarkValue
     jmp rtGcdLoop
 

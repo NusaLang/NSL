@@ -1,0 +1,16 @@
+class Counter:
+    func constructor(self, start):
+        self.value = start
+
+    func add(self, amount):
+        self.value += amount
+        return self.value
+
+first = Counter(4)
+second = Counter(20)
+one = first.add
+two = second.add
+gcForce()
+print(one(3))
+print(two(2))
+print(one(1))

@@ -491,6 +491,7 @@ class Arm64Compiler:
         self.regOf = {}
         self.loops = []
         self.tryDepth = 0
+        self.tryExits = {}
         self.exactInts = False
         self.compact = False
         self.forceLocal = False
@@ -1268,7 +1269,14 @@ class Arm64Compiler:
             self.emit("mov x2, sp")
             self.emit("str x2, [x1]")
             self.tryDepth += 1
+            exitLabel = None
+            if hasattr(s, "escapeTarget"):
+                exitLabel = self.newLabel()
+                self.tryExits[s.escapeTarget] = [exitLabel, self.tryDepth]
             self.genBlock(s.tryBlock)
+            if exitLabel != None:
+                self.tryExits.pop(s.escapeTarget)
+                self.label(exitLabel)
             self.tryDepth -= 1
             self.emit("ldr x1, =excTop")
             self.emit("ldr x2, [sp]")
@@ -1287,6 +1295,10 @@ class Arm64Compiler:
             if s.finallyBlock != None:
                 self.genBlock(s.finallyBlock)
             self.label(endLabel)
+        elif t == "LEAVE_TRY":
+            target = self.tryExits[s.target]
+            self.unwindTry(self.tryDepth - target[1], True)
+            self.emit("b " + target[0])
         elif t == "THROW":
             self.genExpr(s.value)
             self.emit("b rtThrow")
@@ -1555,6 +1567,11 @@ class Arm64Compiler:
             self.emit("lsl x2, x2, 1")
             self.emit("add x2, x2, 1")
             self.emit("bl rtMapSet")
+            self.varLoad(clsName, "x0")
+            self.emit("ldr x0, [x0, 8]")
+            self.emit("ldr x1, =" + self.internString("@arity:" + m.name))
+            self.constTo("x2", 2 * len(self.classes[c.name]["methodParams"][m.name]) + 1)
+            self.emit("bl rtMapSet")
             if m.name == "__call__":
                 self.varLoad(clsName, "x0")
                 self.emit("ldr x0, [x0, 8]")
@@ -1657,7 +1674,9 @@ class Arm64Compiler:
         elif t == "NULL":
             self.emit("mov x0, 0")
         elif t == "IDENT":
-            if e.name in self.funcAliases and not (self.inFn and (e.name in self.regOf or e.name in self.params or e.name in self.locals)):
+            if self.inFn and (e.name in self.regOf or e.name in self.params or e.name in self.locals):
+                self.varLoad(e.name, "x0")
+            elif e.name in self.funcAliases:
                 self.emit("ldr x0, =" + fnLabel(self.funcAliases[e.name]))
                 self.emit("lsl x0, x0, 1")
                 self.emit("add x0, x0, 1")
@@ -1809,8 +1828,26 @@ class Arm64Compiler:
                 self.emit("ldr x0, [x0, " + str(selfOff) + "]")
             else:
                 self.genExpr(e.target)
-                self.emit("ldr x1, =" + self.internString(e.name))
-                self.emit("bl rtFieldGet")
+                if self.userHasMethod(e.name):
+                    plain = self.newLabel()
+                    done = self.newLabel()
+                    self.emit("tbnz x0, 0, " + plain)
+                    self.emit("cmp x0, 4")
+                    self.emit("b.ls " + plain)
+                    self.emit("ldr x2, [x0]")
+                    self.emit("cmp x2, 5")
+                    self.emit("b.ne " + plain)
+                    self.emit("ldr x1, =" + self.internString(e.name))
+                    self.emit("ldr x2, =" + self.internString("@arity:" + e.name))
+                    self.emit("bl rtBindMethod")
+                    self.emit("b " + done)
+                    self.label(plain)
+                    self.emit("ldr x1, =" + self.internString(e.name))
+                    self.emit("bl rtFieldGet")
+                    self.label(done)
+                else:
+                    self.emit("ldr x1, =" + self.internString(e.name))
+                    self.emit("bl rtFieldGet")
         elif t == "ASSIGN":
             self.genAssign(e)
         elif t == "CALL":
@@ -2050,13 +2087,14 @@ class Arm64Compiler:
         self.pushArgs(args)
         self.genExpr(callee)
         regular = self.newLabel()
+        bound = self.newLabel()
         done = self.newLabel()
         self.emit("tbnz x0, 0, " + regular)
         self.emit("cmp x0, 4")
         self.emit("b.ls " + regular)
         self.emit("ldr x1, [x0]")
         self.emit("cmp x1, 5")
-        self.emit("b.ne " + regular)
+        self.emit("b.ne " + bound)
         self.emit("str x0, [sp, " + str(16 * len(args)) + "]")
         self.emit("ldr x1, =" + self.internString("__call__arity"))
         self.emit("bl rtFindMethodMaybe")
@@ -2066,6 +2104,17 @@ class Arm64Compiler:
         self.emit("ldr x1, =" + self.internString("__call__"))
         self.emit("bl rtFindMethodMaybe")
         self.emit("cbz x0, rtNotCallable")
+        self.emit("blr x0")
+        self.emit("b " + done)
+        self.label(bound)
+        self.emit("cmp x1, 9")
+        self.emit("b.ne " + regular)
+        self.emit("ldr x1, [x0, 24]")
+        self.emit("cmp x1, " + str(len(args)))
+        self.emit("b.ne rtNotCallable")
+        self.emit("ldr x1, [x0, 8]")
+        self.emit("str x1, [sp, " + str(16 * len(args)) + "]")
+        self.emit("ldr x0, [x0, 16]")
         self.emit("blr x0")
         self.emit("b " + done)
         self.label(regular)
@@ -2165,6 +2214,31 @@ class Arm64Compiler:
             self.emit("mov x1, x0")
             self.pop("x0")
             self.emit("bl rtIsInstance")
+        elif name == "callable":
+            if len(args) != 1:
+                fail("callable expects 1 argument")
+            self.genExpr(args[0])
+            self.emit("ldr x1, =" + self.internString("__call__"))
+            self.emit("bl rtIsCallable")
+        elif name == "nsRtCallbackArity":
+            if len(args) != 1:
+                fail("CallbackArity expects 1 argument")
+            self.genExpr(args[0])
+            other = self.newLabel()
+            done = self.newLabel()
+            self.emit("tbnz x0, 0, " + other)
+            self.emit("cmp x0, 4")
+            self.emit("b.ls " + other)
+            self.emit("ldr x1, [x0]")
+            self.emit("cmp x1, 9")
+            self.emit("b.ne " + other)
+            self.emit("ldr x0, [x0, 24]")
+            self.emit("lsl x0, x0, 1")
+            self.emit("add x0, x0, 1")
+            self.emit("b " + done)
+            self.label(other)
+            self.emit("mov x0, -1")
+            self.label(done)
         elif name == "nsRtWithExit":
             self.genExpr(args[0])
             self.push("x0")
@@ -2212,6 +2286,14 @@ class Arm64Compiler:
             self.emit("ldr x0, =strNl")
             self.emit("bl rtWriteStr")
             self.emit("mov x0, 0")
+        elif name == "input":
+            if len(args) > 1:
+                fail("input expects at most 1 argument")
+            if len(args) == 1:
+                self.genExpr(args[0])
+                self.emit("bl rtToStr")
+                self.emit("bl rtWriteStr")
+            self.emit("bl rtInputLine")
         elif name == "time" or name == "waktu":
             self.emit("bl rtTime")
         elif name == "gcInfo" or name == "gc_info":

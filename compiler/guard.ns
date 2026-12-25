@@ -31,6 +31,11 @@ ForInStmt = astModule.ForInStmt
 ThrowStmt = astModule.ThrowStmt
 TryStmt = astModule.TryStmt
 
+class LeaveTryStmt:
+    func __init__(self, target):
+        self.type = "LEAVE_TRY"
+        self.target = target
+
 # camelCase names of the builtins the native backends know by their host names.
 CAMELBUILTINS = {"BacaFile": "baca_file", "TulisFile": "tulis_file", "FileAda": "file_ada", "KeTeks": "ke_teks", "KeAngka": "ke_angka", "GcInfo": "gc_info", "GcPaksa": "gc_paksa", "HapusAkhir": "hapus_akhir"}
 
@@ -714,6 +719,8 @@ class Prep:
         if t == "CALL":
             if e.callee.type == "IDENT" and e.callee.name == "httpIsMap" and self.isHttpModule():
                 e.callee = IdentExpr("nsRtPlainMap")
+            if e.callee.type == "IDENT" and e.callee.name == "CallbackArity" and self.isHttpModule():
+                e.callee = IdentExpr("nsRtCallbackArity")
             if e.callee.type == "IDENT" and e.callee.name == "http_dengar" and not ("http_dengar" in self.funcSigs) and not ("http_dengar" in self.shadowedBuiltins):
                 if not self.isHttpModule():
                     unsupported("http_dengar di luar net/http.ns")
@@ -930,8 +937,6 @@ class Prep:
                 if e.target.type != "IDENT" or not (e.target.name in self.moduleAliases):
                     unsupported("atributo " + e.name)
                 return CallExpr(IdentExpr("nsRtModuleAttr"), [self.lowerExpr(e.target, False), StringExpr(e.name)])
-            if not asCallee and (e.name in self.methodSigs):
-                unsupported("metode '" + e.name + "' dipakai sebagai nilai")
             e.target = self.lowerExpr(e.target, False)
             return e
         if t == "TERNARY":
@@ -1547,57 +1552,57 @@ class Prep:
             self.optimizeList(f.body.stmts, f.body)
         return f
 
-    func wrapWithEscape(self, node, manager, normal, inLoop):
+    func wrapTryEscape(self, node, escape, result, actions, inLoop):
         if node == None:
             return None
         t = node.type
         if t == "RETURN" or ((t == "BREAK" or t == "CONTINUE") and not inLoop):
-            leave = [ExprStmt(AssignExpr(IdentExpr(normal), "=", astModule.BoolExpr(False))), ExprStmt(CallExpr(IdentExpr("nsRtWithExit"), [IdentExpr(manager), astModule.NullExpr()]))]
+            if not (t in actions):
+                actions[t] = len(actions) + 1
+            leave = [ExprStmt(AssignExpr(IdentExpr(escape), "=", NumberExpr(actions[t], False))), LeaveTryStmt(escape)]
             if t == "RETURN":
-                result = self.fresh("withReturn")
-                return BlockStmt([VarStmt(result, node.value if node.value != None else astModule.NullExpr())] + leave + [astModule.ReturnStmt(IdentExpr(result))])
-            return BlockStmt(leave + [node])
+                value = node.value if node.value != None else astModule.NullExpr()
+                leave.insert(0, ExprStmt(AssignExpr(IdentExpr(result), "=", value)))
+            return BlockStmt(leave)
         if t == "BLOCK":
             i = 0
             while i < len(node.stmts):
-                node.stmts[i] = self.wrapWithEscape(node.stmts[i], manager, normal, inLoop)
+                node.stmts[i] = self.wrapTryEscape(node.stmts[i], escape, result, actions, inLoop)
                 i += 1
         elif t == "IF":
-            node.thenBranch = self.wrapWithEscape(node.thenBranch, manager, normal, inLoop)
-            node.elseBranch = self.wrapWithEscape(node.elseBranch, manager, normal, inLoop)
+            node.thenBranch = self.wrapTryEscape(node.thenBranch, escape, result, actions, inLoop)
+            node.elseBranch = self.wrapTryEscape(node.elseBranch, escape, result, actions, inLoop)
         elif t == "WHILE" or t == "FOR" or t == "FOR_IN":
-            node.body = self.wrapWithEscape(node.body, manager, normal, True)
+            node.body = self.wrapTryEscape(node.body, escape, result, actions, True)
         elif t == "TRY":
-            node.tryBlock = self.wrapWithEscape(node.tryBlock, manager, normal, inLoop)
-            node.catchBlock = self.wrapWithEscape(node.catchBlock, manager, normal, inLoop)
-            node.finallyBlock = self.wrapWithEscape(node.finallyBlock, manager, normal, inLoop)
+            node.tryBlock = self.wrapTryEscape(node.tryBlock, escape, result, actions, inLoop)
+            node.catchBlock = self.wrapTryEscape(node.catchBlock, escape, result, actions, inLoop)
+            node.finallyBlock = self.wrapTryEscape(node.finallyBlock, escape, result, actions, inLoop)
         return node
 
-    func wrapFinallyEscape(self, node, finalBlock, exiting, inLoop):
-        if node == None:
-            return None
-        t = node.type
-        if t == "RETURN" or ((t == "BREAK" or t == "CONTINUE") and not inLoop):
-            leave = [ExprStmt(AssignExpr(IdentExpr(exiting), "=", astModule.BoolExpr(True))), finalBlock]
-            if t == "RETURN":
-                result = self.fresh("finallyReturn")
-                return BlockStmt([VarStmt(result, node.value if node.value != None else astModule.NullExpr())] + leave + [astModule.ReturnStmt(IdentExpr(result))])
-            return BlockStmt(leave + [node])
-        if t == "BLOCK":
-            i = 0
-            while i < len(node.stmts):
-                node.stmts[i] = self.wrapFinallyEscape(node.stmts[i], finalBlock, exiting, inLoop)
-                i += 1
-        elif t == "IF":
-            node.thenBranch = self.wrapFinallyEscape(node.thenBranch, finalBlock, exiting, inLoop)
-            node.elseBranch = self.wrapFinallyEscape(node.elseBranch, finalBlock, exiting, inLoop)
-        elif t == "WHILE" or t == "FOR" or t == "FOR_IN":
-            node.body = self.wrapFinallyEscape(node.body, finalBlock, exiting, True)
-        elif t == "TRY":
-            node.tryBlock = self.wrapFinallyEscape(node.tryBlock, finalBlock, exiting, inLoop)
-            node.catchBlock = self.wrapFinallyEscape(node.catchBlock, finalBlock, exiting, inLoop)
-            node.finallyBlock = self.wrapFinallyEscape(node.finallyBlock, finalBlock, exiting, inLoop)
-        return node
+    # Run cleanup after leaving the protected body, then complete its pending transfer.
+    func deferTryEscapes(self, protected):
+        escape = self.fresh("tryEscape")
+        result = self.fresh("tryResult")
+        actions = {}
+        protected.tryBlock = self.wrapTryEscape(protected.tryBlock, escape, result, actions, False)
+        if len(actions) == 0:
+            return [[], []]
+        protected.escapeTarget = escape
+        setup = [VarStmt(escape, NumberExpr(0, False))]
+        if "RETURN" in actions:
+            setup.append(VarStmt(result, astModule.NullExpr()))
+        resume = []
+        for action in actions:
+            if action == "RETURN":
+                stmt = astModule.ReturnStmt(IdentExpr(result))
+            elif action == "BREAK":
+                stmt = astModule.BreakStmt()
+            else:
+                stmt = astModule.ContinueStmt()
+            condition = astModule.BinaryExpr("==", IdentExpr(escape), NumberExpr(actions[action], False))
+            resume.append(astModule.IfStmt(condition, stmt, None))
+        return [setup, resume]
 
     func lowerStmt(self, s):
         if s == None:
@@ -1657,11 +1662,14 @@ class Prep:
                 normalName = self.fresh("withNormal")
                 if item[1] != None:
                     self.renameCompExpr(body, {item[1]: enteredName})
-                body = self.wrapWithEscape(body, managerName, normalName, False)
                 exitError = CallExpr(IdentExpr("nsRtWithExit"), [IdentExpr(managerName), IdentExpr(errName)])
                 exitNormal = CallExpr(IdentExpr("nsRtWithExit"), [IdentExpr(managerName), astModule.NullExpr()])
-                catch = BlockStmt([astModule.IfStmt(astModule.UnaryExpr("not", IdentExpr(normalName)), ThrowStmt(IdentExpr(errName)), None), ExprStmt(AssignExpr(IdentExpr(normalName), "=", astModule.BoolExpr(False))), astModule.IfStmt(astModule.UnaryExpr("not", exitError), ThrowStmt(IdentExpr(errName)), None)])
-                body = BlockStmt([VarStmt(managerName, self.lowerExpr(manager, False)), VarStmt(enteredName, CallExpr(IdentExpr("nsRtWithEnter"), [IdentExpr(managerName)])), VarStmt(normalName, astModule.BoolExpr(True)), TryStmt(body, errName, catch, None), astModule.IfStmt(IdentExpr(normalName), ExprStmt(exitNormal), None)])
+                catch = BlockStmt([ExprStmt(AssignExpr(IdentExpr(normalName), "=", astModule.BoolExpr(False))), astModule.IfStmt(astModule.UnaryExpr("not", exitError), ThrowStmt(IdentExpr(errName)), None)])
+                protected = TryStmt(body, errName, catch, None)
+                setup = [VarStmt(managerName, self.lowerExpr(manager, False)), VarStmt(enteredName, CallExpr(IdentExpr("nsRtWithEnter"), [IdentExpr(managerName)])), VarStmt(normalName, astModule.BoolExpr(True))]
+                deferred = self.deferTryEscapes(protected)
+                finish = BlockStmt([ExprStmt(exitNormal)] + deferred[1])
+                body = BlockStmt(setup + deferred[0] + [protected, astModule.IfStmt(IdentExpr(normalName), finish, None)])
                 i -= 1
             return body
         if t == "IF":
@@ -1804,11 +1812,10 @@ class Prep:
             return s
         inner = TryStmt(s.tryBlock, s.catchVar, s.catchBlock, None)
         fv = self.fresh("fin")
-        exiting = self.fresh("finExit")
-        inner = self.wrapFinallyEscape(inner, s.finallyBlock, exiting, False)
-        catcher = astModule.IfStmt(IdentExpr(exiting), ThrowStmt(IdentExpr(fv)), BlockStmt([s.finallyBlock, ThrowStmt(IdentExpr(fv))]))
-        wrapper = TryStmt(BlockStmt([inner]), fv, BlockStmt([catcher]), None)
-        return BlockStmt([VarStmt(exiting, astModule.BoolExpr(False)), wrapper, s.finallyBlock])
+        catcher = BlockStmt([s.finallyBlock, ThrowStmt(IdentExpr(fv))])
+        wrapper = TryStmt(BlockStmt([inner]), fv, catcher, None)
+        deferred = self.deferTryEscapes(wrapper)
+        return BlockStmt(deferred[0] + [wrapper, s.finallyBlock] + deferred[1])
 
 # Rewrites a parsed module for the native backends or refuses it with an
 # "native: ..." error, which makes the launcher run the program on the

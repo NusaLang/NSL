@@ -1,0 +1,2 @@
+print("http://localhost:8787")
+print("https://example.com/path")

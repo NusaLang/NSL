@@ -202,6 +202,24 @@ func affixText(target, p, atStart):
     return target.endswith(p)
 
 
+class BoundHostCallback:
+    func constructor(self, interp, bound):
+        self.interp = interp
+        self.bound = bound
+        self.arity = len(bound["method"].params) if "isBoundMethod" in bound else -1
+
+    func __call__(self, a = HOSTNOARG, b = HOSTNOARG, c = HOSTNOARG, d = HOSTNOARG):
+        items = []
+        if a != HOSTNOARG:
+            items.append(a)
+        if b != HOSTNOARG:
+            items.append(b)
+        if c != HOSTNOARG:
+            items.append(c)
+        if d != HOSTNOARG:
+            items.append(d)
+        return self.interp.callValue(self.bound, items, {})
+
 class Interpreter:
     func __init__(self):
         self.builtinScope = Scope(None)
@@ -406,7 +424,7 @@ class Interpreter:
         g.define("JalankanPerintah", hostJalankanPerintah)
         g.define("jalankanPerintah", hostJalankanPerintah)
         g.define("jalankan_perintah", hostJalankanPerintah)
-        g.define("callable", callable)
+        g.define("callable", lambda value: self.isCallableValue(value))
         g.define("input", input)
         g.define("sys", sys)
         g.define("json_encode", hostJsonEncode)
@@ -1298,6 +1316,14 @@ class Interpreter:
             k += 1
         return self.callValue(fnTarget, args, kw)
 
+    func isCallableValue(self, value):
+        if tipe(value) == "peta":
+            if "isBoundMethod" in value:
+                return True
+            if "isInstance" in value:
+                return self.findMethod(value["class"], "__call__")[0] != None
+        return hasattr(value, "isFunction") or callable(value) or hasattr(value, "__call__")
+
     func callValue(self, fnTarget, args, kw):
         if hasattr(fnTarget, "isFunction"):
             return self.callUserFunction(fnTarget, args, kw)
@@ -1745,16 +1771,4 @@ class Interpreter:
         return wrapped
 
     func boundCallback(self, bound):
-        interp = self
-        func callback(a = HOSTNOARG, b = HOSTNOARG, c = HOSTNOARG, d = HOSTNOARG):
-            items = []
-            if a != HOSTNOARG:
-                items.append(a)
-            if b != HOSTNOARG:
-                items.append(b)
-            if c != HOSTNOARG:
-                items.append(c)
-            if d != HOSTNOARG:
-                items.append(d)
-            return interp.callValue(bound, items, {})
-        return callback
+        return BoundHostCallback(self, bound)

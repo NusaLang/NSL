@@ -44,8 +44,11 @@ USAGE = """usage: nusa [options] [-c code | -m module | file | -] [args]
   --ast        dump the AST before running
   -V, --version
   -h, --help
-  build [dir|file] [-o out] [--script] [--watch]   compile directly to native binary (default) or script with --script, rebuild on save with --watch
+  build [dir|file] [-o out] [--target x86_64|arm64] [--script] [--watch]
+                               compile a native binary, or a script with --script
   get <git-url>[@version] [name]   fetch a package into nusa_packages/, record it in nusa.json
+  mod init <name>              create a package with a runnable example
+  mod link <dir> [name]        use a local package from nusa_packages/
   mod tidy                    fetch everything listed in nusa.json, write nusa-l.json
   start                       run scripts.start (or main) from nusa.json
   run file                    same as passing the file directly
@@ -242,6 +245,42 @@ func modTidy():
     writeManifest("nusa-l.json", lock)
     print("nusa_packages/ sinkron dengan nusa.json (" + str(len(deps)) + " dependensi)")
 
+func checkPackageName(name):
+    if name == "":
+        fail("nama paket tidak boleh kosong")
+    for ch in name:
+        if not (ch in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"):
+            fail("nama paket hanya boleh berisi huruf ASCII, angka, _ dan -")
+    if name.startswith("-"):
+        fail("nama paket tidak boleh diawali -")
+
+func modInit(name):
+    checkPackageName(name)
+    result = JalankanPerintah("mkdir", [name])
+    if result.status != 0:
+        fail("gagal membuat paket " + name + ": " + result.error.strip())
+    writeManifest(name + "/nusa.json", {"name": name, "scripts": {"start": "example.ns"}, "dependencies": {}})
+    TulisFile(name + "/index.ns", 'func hello(name):\n    return "Halo " + name\n')
+    TulisFile(name + "/example.ns", 'pkg = impor("./index.ns")\nprint(pkg.hello("Nusantara"))\n')
+    print("paket dibuat di " + name + "/")
+
+func modLink(path, name):
+    source = resolverModule.absolutePath(path, resolverModule.currentDirectory())
+    if name == None:
+        name = source.split("/")[-1]
+    checkPackageName(name)
+    if not FileAda(source + "/index.ns") and not FileAda(source + "/main.ns"):
+        fail("paket lokal perlu index.ns atau main.ns: " + source)
+    packagesDir = "nusa_packages"
+    result = JalankanPerintah("mkdir", ["-p", packagesDir])
+    if result.status != 0:
+        fail("gagal membuat " + packagesDir + ": " + result.error.strip())
+    dest = packagesDir + "/" + name
+    result = JalankanPerintah("ln", ["-sT", source, dest])
+    if result.status != 0:
+        fail("gagal menautkan " + dest + ": " + result.error.strip())
+    print("paket lokal ditautkan di " + dest)
+
 func startEntry():
     manifest = readManifest("nusa.json")
     scripts = manifest["scripts"] if "scripts" in manifest else {}
@@ -254,7 +293,7 @@ func start(args):
     entry = startEntry()
     guarded(lambda: exec(readSource(entry, False), False, False))
 
-func doBuild(entry, out, isNative, pack = False):
+func doBuild(entry, out, isNative, pack = False, targetArch = None):
     src = BacaFile(entry)
     tree = parseChecked(src)
     if isNative:
@@ -270,7 +309,7 @@ func doBuild(entry, out, isNative, pack = False):
                 except e3:
                     nativeMod = impor("compiler/native.ns")
 
-        nativeMod.build(entry, out, False, None, pack)
+        nativeMod.build(entry, out, False, targetArch, pack)
     else:
         cleanSrc = src
         if cleanSrc.startswith("#!"):
@@ -300,7 +339,7 @@ func mtimeOf(path):
         out = out[:len(out) - 1]
     return out
 
-func watchLoop(entry, out, isNative, pack):
+func watchLoop(entry, out, isNative, pack, targetArch = None):
     print("watch: memantau " + entry + " (ctrl-c buat keluar)")
     last = mtimeOf(entry)
     while True:
@@ -310,7 +349,7 @@ func watchLoop(entry, out, isNative, pack):
             last = cur
             print("build ulang: " + entry)
             try:
-                doBuild(entry, out, isNative, pack)
+                doBuild(entry, out, isNative, pack, targetArch)
                 print("sukses")
             except e:
                 print("gagal: " + str(e))
@@ -321,6 +360,7 @@ func build(args):
     isNative = True
     watch = False
     pack = False
+    targetArch = None
     i = 2
     while i < len(args):
         if (args[i] == "-o" or args[i] == "--output") and i + 1 < len(args):
@@ -338,6 +378,9 @@ func build(args):
         elif args[i] == "--pack":
             pack = True
             i += 1
+        elif args[i] == "--target" and i + 1 < len(args):
+            targetArch = args[i + 1]
+            i += 2
         else:
             if target == ".":
                 target = args[i]
@@ -362,12 +405,12 @@ func build(args):
     if pack and not isNative:
         fail("--pack requires native build")
     try:
-        doBuild(entry, out, isNative, pack)
+        doBuild(entry, out, isNative, pack, targetArch)
     except e:
         fail(str(e))
 
     if watch:
-        watchLoop(entry, out, isNative, pack)
+        watchLoop(entry, out, isNative, pack, targetArch)
 
 func main():
     args = sys.argv
@@ -397,10 +440,14 @@ func main():
             get(args)
             sys.exit(0)
         elif a == "mod":
-            if i + 1 < n and args[i + 1] == "tidy":
+            if n == i + 3 and args[i + 1] == "init":
+                modInit(args[i + 2])
+            elif (n == i + 3 or n == i + 4) and args[i + 1] == "link":
+                modLink(args[i + 2], args[i + 3] if n == i + 4 else None)
+            elif n > i + 1 and args[i + 1] == "tidy":
                 modTidy()
             else:
-                fail("usage: nusa mod tidy")
+                fail("usage: nusa mod init <name> | link <dir> [name] | tidy")
             sys.exit(0)
         elif a == "start":
             start(args)

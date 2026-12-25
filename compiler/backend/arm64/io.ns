@@ -1,4 +1,60 @@
-IO_RUNTIME = """rtTime:
+IO_RUNTIME = """rtInputLine:
+    stp lr, x19, [sp, -16]!
+    stp x20, x21, [sp, -16]!
+    stp x22, xzr, [sp, -16]!
+    sub sp, sp, 4096
+    mov x0, 0
+    bl rtStrNew
+    mov x19, x0
+    mov x20, 0
+rtIlRead:
+    mov x0, 0
+    add x1, sp, x20
+    mov x2, 1
+    mov x8, 63
+    svc #0
+    mov x3, -4
+    cmp x0, x3
+    b.eq rtIlRead
+    cmp x0, 0
+    b.lt rtIlBad
+    b.eq rtIlDone
+    ldrb w1, [sp, x20]
+    cmp w1, 10
+    b.eq rtIlDone
+    add x20, x20, 1
+    cmp x20, 4096
+    b.ne rtIlRead
+    mov x22, 0
+    b rtIlFlush
+rtIlDone:
+    mov x22, 1
+    cbz x20, rtIlReturn
+rtIlFlush:
+    mov x0, x20
+    bl rtStrNew
+    mov x21, x0
+    add x0, x21, 16
+    mov x1, sp
+    mov x2, x20
+    bl rtMemCpy
+    mov x0, x19
+    mov x1, x21
+    bl rtConcat
+    mov x19, x0
+    mov x20, 0
+    cbz x22, rtIlRead
+rtIlReturn:
+    mov x0, x19
+    add sp, sp, 4096
+    ldp x22, xzr, [sp], 16
+    ldp x20, x21, [sp], 16
+    ldp lr, x19, [sp], 16
+    ret
+rtIlBad:
+    ldr x0, =strInputFail
+    b rtFail
+rtTime:
     stp lr, xzr, [sp, -16]!
     sub sp, sp, 16
     mov x0, 0

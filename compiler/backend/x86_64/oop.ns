@@ -51,6 +51,51 @@ rtEnumValue:
     mov [rax+8], rdi
     mov [rax+16], rsi
     ret
+rtBindMethod:
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rdi
+    mov r13, rsi
+    mov r14, rdx
+    mov rdi, [r12+8]
+    mov rdi, [rdi+16]
+    call rtMapGet
+    test rax, rax
+    jz rtBmMethod
+    sar rax, 1
+    mov rax, [r12+rax]
+    cmp rax, 6
+    jne rtBmDone
+rtBmMethod:
+    mov rdi, r12
+    mov rsi, r13
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtBmAttr
+    mov r15, rax
+    mov rdi, r12
+    mov rsi, r14
+    call rtFindMethodMaybe
+    mov r14, rax
+    mov rdi, 32
+    call rtAlloc
+    mov qword ptr [rax], 9
+    mov [rax+8], r12
+    mov [rax+16], r15
+    mov [rax+24], r14
+    jmp rtBmDone
+rtBmAttr:
+    mov rdi, [r12+8]
+    mov rsi, r13
+    call rtClassAttrGet
+rtBmDone:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    ret
 rtFieldGet:
     test dil, 1
     jnz rtFgMapFallback
@@ -300,7 +345,7 @@ rtWithExit:
     test rax, rax
     jz rtWxMissing
     push r12
-    mov rcx, 2
+    xor ecx, ecx
     push rcx
     push r13
     push rcx
@@ -329,6 +374,35 @@ rtCallable:
     lea rcx, [rtTextEnd]
     cmp rax, rcx
     jae rtNotCallable
+    ret
+rtIsCallable:
+    test dil, 1
+    jz rtIcObject
+    mov rax, rdi
+    shr rax, 1
+    lea rcx, [rtAlloc]
+    cmp rax, rcx
+    jb rtIcNo
+    lea rcx, [rtTextEnd]
+    cmp rax, rcx
+    jae rtIcNo
+    mov eax, 4
+    ret
+rtIcObject:
+    cmp rdi, 4
+    jbe rtIcNo
+    cmp qword ptr [rdi], 9
+    je rtIcYes
+    cmp qword ptr [rdi], 5
+    jne rtIcNo
+    call rtFindMethodMaybe
+    test rax, rax
+    jz rtIcNo
+rtIcYes:
+    mov eax, 4
+    ret
+rtIcNo:
+    mov eax, 2
     ret
 rtNotCallable:
     lea rdi, [strNotCallable]

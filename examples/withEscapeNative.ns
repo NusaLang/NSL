@@ -6,11 +6,15 @@ class Resource:
         return self
     func __exit__(self, kind, error, trace):
         print("close", self.label)
+        print("exit arguments", kind, error, trace)
+        if error != None:
+            print("exit error", error["pesan"])
         return False
 
 func value():
     with Resource("return") as item:
-        return item.label
+        print(item.label)
+        return 9
 
 print(value())
 
@@ -26,6 +30,12 @@ func nested():
 
 print(nested())
 
+try:
+    with Resource("body"):
+        throw {"pesan": "body"}
+catch err:
+    print(err["pesan"])
+
 class BadClose:
     func __enter__(self):
         return self
@@ -35,9 +45,17 @@ class BadClose:
 
 func failed():
     with BadClose():
-        return 1
+        try:
+            return 1
+        catch err:
+            print("body handler", err["pesan"])
 
 try:
     print(failed())
+catch err:
+    print(err["pesan"])
+
+try:
+    throw {"pesan": "direct"}
 catch err:
     print(err["pesan"])
